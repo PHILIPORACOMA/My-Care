@@ -1,3 +1,4 @@
+import { rulesWereUpdated } from "./updates";
 import { OfflineError, deviceApi } from "./api";
 import {
   dequeueSessions,
@@ -189,6 +190,9 @@ export async function refreshBundle(force = false): Promise<CachedBundle | undef
     const bundle = await deviceApi.ruleset(device.token, pending);
     await writePrefs({ bundle });
     emit({ bundle });
+    // A newer published version replaced the cached one: tell the patient.
+    // Nothing for them to do, and nothing to clear (updates.ts).
+    if (cached && cached.versionLabel !== bundle.versionLabel) rulesWereUpdated();
     return bundle;
   } catch (error) {
     if (!(error instanceof OfflineError)) {

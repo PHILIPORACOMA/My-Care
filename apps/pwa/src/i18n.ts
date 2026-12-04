@@ -127,6 +127,15 @@ const en = {
   callForHelp: "Call for help",
   basedOn: "Based on what you told us",
 
+  // Update notices (notice only: nothing here asks the patient to clear data)
+  updateAppTitle: "A new version is ready",
+  updateAppBody: "Update now to get the latest improvements. Checks waiting to send are kept.",
+  updateNow: "Update now",
+  updateLater: "Later",
+  rulesUpdatedTitle: "Guidance updated",
+  rulesUpdatedBody: "Your symptom guidance was updated. You do not need to clear or delete anything.",
+  noticeOk: "OK",
+
   // Figure 28
   healthTips: "Health tips",
   showToHealthWorker: "Show this screen to your health worker.",
@@ -264,6 +273,15 @@ const tl: Dictionary = {
   callForHelp: "Tumawag para sa tulong",
   basedOn: "Batay sa sinabi mo sa amin",
 
+  updateAppTitle: "May bagong bersyon na",
+  updateAppBody:
+    "I-update ngayon para makuha ang mga pinakabagong pagbabago. Mananatili ang mga pagsusuring hinihintay pang maipadala.",
+  updateNow: "I-update ngayon",
+  updateLater: "Mamaya na",
+  rulesUpdatedTitle: "Na-update ang gabay",
+  rulesUpdatedBody: "Na-update ang gabay sa mga sintomas. Wala kang kailangang i-clear o burahin.",
+  noticeOk: "OK",
+
   healthTips: "Mga payo sa kalusugan",
   showToHealthWorker: "Ipakita ang screen na ito sa iyong health worker.",
   noTips:
@@ -397,6 +415,15 @@ const ceb: Dictionary = {
   checkAgain: "Susiha pag-usab",
   callForHelp: "Tawag para sa tabang",
   basedOn: "Base sa imong gisulti",
+
+  updateAppTitle: "Naa nay bag-ong bersyon",
+  updateAppBody:
+    "I-update karon aron makuha ang pinakabag-o nga mga kausaban. Magpabilin ang mga pagsusi nga naghulat pa nga ipadala.",
+  updateNow: "I-update karon",
+  updateLater: "Sunod na lang",
+  rulesUpdatedTitle: "Gi-update ang giya",
+  rulesUpdatedBody: "Gi-update ang giya sa mga sintomas. Wala kay kinahanglan nga i-clear o papason.",
+  noticeOk: "OK",
 
   healthTips: "Mga tambag sa panglawas",
   showToHealthWorker: "Ipakita kini nga screen sa imong health worker.",

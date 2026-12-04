@@ -19,7 +19,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a new version waits until the patient taps Update now (or the
+      // app is next opened), instead of reloading under a patient mid-check.
+      registerType: "prompt",
       includeAssets: ["fonts/*.woff2", "icon.svg"],
       workbox: {
         // Everything the app needs to start and triage is precached. API calls
