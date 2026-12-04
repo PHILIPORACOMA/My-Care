@@ -5,9 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { deviceApi, OfflineError } from "./api";
 import { bundledBarangays, resolveBarangay } from "./barangays";
 import { translatorFor } from "./i18n";
+import { acceptAppUpdate, dismissRulesNotice, onUpdateState, postponeAppUpdate, type UpdateState } from "./updates";
 import { AgeScreen, BarangayScreen, LanguageScreen, SplashScreen } from "./screens/Onboarding";
 import { ClarifyScreen, InputScreen, ProcessingScreen } from "./screens/Check";
 import { HomeScreen } from "./screens/Home";
+import { UpdateNotice } from "./screens/UpdateNotice";
 import { ResultScreen, TipsScreen } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 import { StorageErrorScreen } from "./screens/StorageError";
@@ -102,6 +104,8 @@ export function App() {
   const [changingBarangay, setChangingBarangay] = useState(false);
   const [check, setCheck] = useState<Check>(emptyCheck);
   const [sync, setSync] = useState<SyncState>({ pending: 0, syncing: false });
+  const [updates, setUpdates] = useState<UpdateState>({ appReady: false, rulesUpdated: false });
+  useEffect(() => onUpdateState(setUpdates), []);
   const [busy, setBusy] = useState(false);
   /*
    * Why the device has no rules, when it has none. Held as a reason rather
@@ -413,6 +417,7 @@ export function App() {
 
     case "home":
       return (
+        <>
         <HomeScreen
           t={t}
           barangayName={prefs.barangay?.name ?? ""}
@@ -425,6 +430,15 @@ export function App() {
           }}
           onSettings={() => setScreen("settings")}
         />
+        <UpdateNotice
+          t={t}
+          appReady={updates.appReady}
+          rulesUpdated={updates.rulesUpdated}
+          onUpdateNow={acceptAppUpdate}
+          onLater={postponeAppUpdate}
+          onDismissRules={dismissRulesNotice}
+        />
+        </>
       );
 
     case "input":

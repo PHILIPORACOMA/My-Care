@@ -2771,3 +2771,52 @@ or the 2026-11-25 re-validation.
 **PRODUCTION-CHECKLIST stays unchanged.** Section 1's "Enter the reviewed
 lexicon terms" stays unticked: the terms are validated but not yet entered on
 a server.
+
+### 9aw - Patient app: update notices, notice only (2026-12-04)
+
+Philipo asked for a popup when there is a new app version or new lexicon, so
+patients are told to clear old data. After checking the code, the notice was
+built but the clear-data part was left out, and he agreed: **notice only**.
+Branch `feat/UT-013-update-notice`.
+
+**Why no "clear old data":**
+- A downloaded ruleset already replaces the cached one by itself (UT-013).
+- An app update leaves the phone's storage alone.
+- "Start over" also clears the checks waiting to send, which are the
+  surveillance records. A phone offline for weeks may hold many. Telling
+  patients to clear data after an update would quietly lose them.
+
+**What patients see (Home screen only, so never in the middle of a check):**
+- **New app version ready:** "Update now" or "Later". Update now reloads into
+  the new version. Later applies it the next time the app is opened.
+- **Guidance updated:** one OK button, after a newer ruleset replaced the cached
+  one. It says nothing needs clearing or deleting. It is not shown for the very
+  first download, which is setup, not an update.
+- If both are due, the new-version question comes first.
+
+**How:**
+- `vite.config.ts`: `registerType` changed from `autoUpdate` to `prompt`. Before,
+  a new build reloaded the app silently, which could happen under someone
+  mid-check.
+- `src/main.tsx`: `registerSW` hands the update to `src/updates.ts`.
+- `src/sync.ts`: `refreshBundle` flags a changed `versionLabel`.
+- `src/updates.ts`: new, in-memory state. A notice missed because the app was
+  closed is not shown again; the update itself still happened.
+- `src/screens/UpdateNotice.tsx`: new popup. `src/i18n.ts`: 7 new keys.
+
+**Needs review (flagged, not clinical content):** the Tagalog and Cebuano
+wording is a draft by Claude, like the rest of the tl/ceb copy in `i18n.ts`.
+Philipo or a native speaker should check it before patients see it:
+- tl: "May bagong bersyon na", "I-update ngayon", "Mamaya na", "Na-update ang gabay"
+- ceb: "Naa nay bag-ong bersyon", "I-update karon", "Sunod na lang", "Gi-update ang giya"
+
+**Not tested in a real browser:** the actual service-worker "new version
+waiting" event. It needs two successive builds served from one origin. The
+unit tests cover everything on our side of it (state, wording in all three
+languages, Home only, queue untouched). Try it by building, opening the app,
+rebuilding with any change, and reopening.
+
+**No manuscript figure shows this popup.** No schema change, no amendment.
+
+Tests: `apps/pwa/src/update-notice.test.tsx` (17). A mutation check confirmed
+the ruleset-change test fails when the detection line is removed.
