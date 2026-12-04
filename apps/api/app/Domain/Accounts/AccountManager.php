@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -109,6 +110,46 @@ final class AccountManager
         $this->validate(['password' => $password], ['password' => ['required', 'string', $this->passwordRule()]]);
 
         $account->update(['password_hash' => $password]);
+
+        return $account->refresh();
+    }
+
+    /**
+     * A super-admin changing their own password from My account.
+     *
+     * Not a manuscript figure: Figure 38 covers the team managing sub-admins,
+     * and no figure shows a signed-in account changing its own password. It
+     * uses only USER.password_hash, so no amendment is needed.
+     *
+     * The current password must be proved first, so a session left open on a
+     * shared machine cannot be used to take the account over. The new password
+     * must differ from it, and meets the same rule as every staff account.
+     *
+     * Pass the signed-in user itself (`$request->user()`), not a fresh copy.
+     * Sanctum's AuthenticateSession stores that instance's new hash in the
+     * current session once the response is built, so this browser stays signed
+     * in, while every other session holding the old hash ends on its next
+     * request — the same check that makes deactivation instant.
+     *
+     * @throws DomainActionException
+     */
+    public function changeOwnPassword(User $account, string $currentPassword, string $newPassword): User
+    {
+        $this->validate(
+            ['currentPassword' => $currentPassword, 'password' => $newPassword],
+            [
+                'currentPassword' => ['required', 'string'],
+                'password' => ['required', 'string', 'different:currentPassword', $this->passwordRule()],
+            ],
+        );
+
+        if (! Hash::check($currentPassword, (string) $account->getAuthPassword())) {
+            throw DomainActionException::invalid(['currentPassword' => ['Your current password is not correct.']]);
+        }
+
+        // The model's 'hashed' cast stores a bcrypt digest; the observer audits
+        // the update with the digest redacted.
+        $account->update(['password_hash' => $newPassword]);
 
         return $account->refresh();
     }

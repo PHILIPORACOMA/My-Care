@@ -136,3 +136,32 @@
   font-size: var(--fs-xl);
   color: var(--text-soft);
 }
+
+/* My account: the sidebar footer link, and the read-only details. */
+
+.mc-sidebar-foot a {
+  color: var(--sidebar-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mc-sidebar-foot a[aria-current="page"] {
+  color: var(--sidebar-active-text);
+  font-weight: 600;
+}
+
+.mc-account-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+}
+
+.mc-account-details dt {
+  color: var(--text-muted);
+}
+
+.mc-account-details dd {
+  margin: 0;
+  word-break: break-all;
+}

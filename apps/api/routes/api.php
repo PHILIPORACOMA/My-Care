@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Console\AuditLogController;
 use App\Http\Controllers\Api\V1\Console\DeviceController;
 use App\Http\Controllers\Api\V1\Console\FacilityController;
+use App\Http\Controllers\Api\V1\Console\MyAccountController;
 use App\Http\Controllers\Api\V1\Console\RulesetVersionController;
 use App\Http\Controllers\Api\V1\Console\SymptomCodeController;
 use App\Http\Controllers\Api\V1\Console\SystemHealthController;
@@ -116,6 +117,10 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
             Route::put('/users/{user}/password', [UserController::class, 'password'])->name('users.password');
             Route::put('/users/{user}/barangay', [UserController::class, 'barangay'])->name('users.barangay');
+
+            // My account: the signed-in super-admin's own password. Not a
+            // manuscript figure (AccountManager::changeOwnPassword).
+            Route::put('/me/password', [MyAccountController::class, 'password'])->name('me.password');
 
             // Figures 37 and 40.
             Route::get('/system-health', SystemHealthController::class)->name('system-health');
