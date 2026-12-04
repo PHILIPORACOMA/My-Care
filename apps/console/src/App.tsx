@@ -1,6 +1,7 @@
 import { AppShell, Button, CareMark, Spinner, type NavItem } from "@mycare/ui";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
+import { AccountPage } from "./pages/AccountPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { FacilitiesPage } from "./pages/FacilitiesPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -53,6 +54,7 @@ export function App() {
       footer={
         <>
           <span>{user.email}</span>
+          <NavLink to="/account">My account</NavLink>
           <Button variant="ghost" size="sm" onClick={() => void logout()}>
             Sign out
           </Button>
@@ -68,6 +70,7 @@ export function App() {
         <Route path="/facilities" element={<FacilitiesPage />} />
         <Route path="/sync" element={<SyncHealthPage />} />
         <Route path="/audit" element={<AuditLogPage />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

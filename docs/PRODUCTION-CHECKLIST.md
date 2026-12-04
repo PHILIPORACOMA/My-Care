@@ -136,7 +136,9 @@ City Health Office · **S** whoever runs the server.
 - [ ] **P** Import or enter the emergency numbers; check each digit against
       what the CHO sent.
 - [ ] **P** Create one sub-admin account per RHU/LGU staff member, scoped to
-      their barangay. Staff set their own passwords.
+      their barangay. The super-admin sets each password and passes it on
+      securely; sub-admins cannot change their own. The super-admin changes
+      their own under My account.
 
 ## 6. Prove it before launch
 
