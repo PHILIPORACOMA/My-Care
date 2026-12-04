@@ -2771,3 +2771,52 @@ or the 2026-11-25 re-validation.
 **PRODUCTION-CHECKLIST stays unchanged.** Section 1's "Enter the reviewed
 lexicon terms" stays unticked: the terms are validated but not yet entered on
 a server.
+
+### 9av - Console: My account, the super-admin changes their own password (2026-12-04)
+
+Philipo asked whether staff have a profile setting. Neither staff app had one.
+He chose to add one for the super-admin only. Branch
+`feat/UT-019-my-account`, filed under UT-019 (Account Management).
+
+**What it is:**
+- A "My account" link in the console's sidebar footer opens `/account`.
+- The page shows the signed-in email and role. Neither can be edited there.
+- A form changes the password: current password, new password, repeat.
+- API: `PUT /api/v1/console/me/password`, inside the console route group, so
+  `role:super_admin` guards it. A sub-admin gets 403.
+
+**Rules on the server (`AccountManager::changeOwnPassword`):**
+- The current password must be correct, or 422 on `currentPassword`.
+- The new password must meet the staff rule (12+ characters, letters and
+  numbers) and must differ from the current one.
+- 5 wrong current passwords per account per minute, then 429. This is the
+  same limit as login.
+- The update goes through the model, so `AuditableObserver` records it with
+  the digest redacted. No controller writes to the audit log.
+
+**Sessions:**
+- Every other browser signed in to the account is signed out on its next
+  request. Sanctum's `AuthenticateSession` sees the hash changed, the same
+  check that makes deactivation instant.
+- The browser that made the change stays signed in. The controller passes
+  the signed-in user instance itself, so the middleware stores the new hash
+  in this session. A Pest test proves it. Passing a fresh copy instead made
+  that test fail, which was checked.
+- The session id is regenerated after the change.
+
+**Not a manuscript figure.** It uses only `USER.password_hash`, so no schema
+change and no amendment. Figure 38 still covers the team managing sub-admins.
+
+**Sub-admins still cannot change their own password.** A super-admin sets
+and resets it from User management. PRODUCTION-CHECKLIST §5 said "Staff set
+their own passwords", which was not true; it now says the super-admin does.
+
+**Side note, unchanged:** a super-admin who resets their *own* password from
+User management should be signed out by it (reasoned from the code, not
+tested): that route updates a separate copy of the account, so the session
+keeps the old hash. My account is the way to change your own password.
+
+Tests: `apps/api/tests/Feature/Console/MyAccountTest.php` (9),
+`apps/console/src/pages/account.test.tsx` (5), and the console smoke spec now
+renders My account (it does not change the password, so later specs can still
+sign in).

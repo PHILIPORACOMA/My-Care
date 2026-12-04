@@ -35,6 +35,9 @@ test("a super-admin signs in and every screen renders", async ({ page }) => {
     // Not a manuscript figure (ADR-0005). The e2e database has no facilities,
     // so the page must say "Call for help" falls back to 911.
     ["Emergency numbers", /Emergency numbers/, "41b-console-emergency-numbers", /falls back to the national emergency number 911/],
+    // Not a manuscript figure. Renders only: changing the password here would
+    // lock the later specs out of this account. Pest covers the change itself.
+    ["My account", /My account/, "41c-console-my-account", new RegExp(STAFF.super.email)],
   ];
 
   for (const [link, heading, name, content] of screens) {

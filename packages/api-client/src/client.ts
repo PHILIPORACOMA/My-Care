@@ -195,6 +195,9 @@ export function createClient(options: ClientOptions = {}) {
         json<{ user: ConsoleUser }>("PUT", `/api/v1/console/users/${id}/password`, { password }).then((r) => r.user),
       reassignBarangay: (id: number, barangayId: number) =>
         json<{ user: ConsoleUser }>("PUT", `/api/v1/console/users/${id}/barangay`, { barangayId }).then((r) => r.user),
+      /** My account: the signed-in super-admin's own password. Other sessions end; this one stays. */
+      changeMyPassword: (currentPassword: string, password: string) =>
+        json<{ message: string }>("PUT", "/api/v1/console/me/password", { currentPassword, password }),
 
       devices: () => json<{ devices: ConsoleDevice[] }>("GET", "/api/v1/console/devices").then((r) => r.devices),
       revokeDevice: (id: number) => json<{ approved: boolean }>("POST", `/api/v1/console/devices/${id}/revoke`),
