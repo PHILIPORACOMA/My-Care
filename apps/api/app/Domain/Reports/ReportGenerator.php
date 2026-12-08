@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Models\Report;
 use App\Models\SymptomCode;
+use App\Models\TriageSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Dompdf\Dompdf;
@@ -36,12 +37,14 @@ final class ReportGenerator
         'tier_summary' => 'Triage outcomes by barangay',
         'symptom_summary' => 'Sessions by symptom',
         'daily_volume' => 'Daily triage volume',
+        'demo_demographics' => 'Demographics (demo only)',
+        'demo_conditions' => 'Possible conditions (demo only)',
         'audit_log' => 'Audit log (de-identified)',
     ];
 
     public const FORMATS = ['csv', 'pdf'];
 
-    public function __construct(private readonly AggregateReader $reader)
+    public function __construct(private readonly AggregateReader $reader, private readonly DemographicSummary $demographics)
     {
     }
 
@@ -50,6 +53,9 @@ final class ReportGenerator
     {
         if (! array_key_exists($type, self::TYPES) || ! in_array($format, self::FORMATS, true)) {
             throw DomainActionException::invalid(['type' => ['Unknown report type or format.']]);
+        }
+        if (in_array($type, ['demo_demographics', 'demo_conditions'], true) && ! DemoFeature::enabled()) {
+            throw DomainActionException::invalid(['type' => ['Demo reports are unavailable.']]);
         }
 
         if ($type === 'audit_log' && ! BarangayScope::isUnscoped($user)) {
@@ -72,6 +78,8 @@ final class ReportGenerator
             'tier_summary' => $this->tierSummary($user, $range, $barangayId),
             'symptom_summary' => $this->symptomSummary($user, $range, $barangayId),
             'daily_volume' => $this->dailyVolume($user, $range, $barangayId),
+            'demo_demographics' => $this->demographics($user, $range, $barangayId),
+            'demo_conditions' => $this->conditionSummary($user, $range, $barangayId),
             'audit_log' => $this->auditLog($range),
         };
 
@@ -156,6 +164,60 @@ final class ReportGenerator
         return [['Date', 'Home management', 'RHU referral', 'Emergency referral', 'Total sessions'], $rows];
     }
 
+    /** @return array{0: list<string>, 1: list<list<string>>} */
+    private function demographics(User $user, DateRange $range, ?int $barangayId): array
+    {
+        $barangays = Barangay::query()->orderBy('name');
+        BarangayScope::apply($barangays, $user, 'id');
+        if ($barangayId !== null) {
+            $barangays->whereKey($barangayId);
+        }
+
+        $rows = [];
+        foreach ($barangays->get() as $barangay) {
+            foreach ($this->demographics->counts($user, $range, $barangay->id) as $column => $counts) {
+                foreach ($counts as $category => $count) {
+                    $rows[] = [$barangay->name, str_replace('_', ' ', $column), $category, SuppressionRule::render($count)];
+                }
+            }
+        }
+
+        return [['Barangay', 'Dimension', 'Category', 'Sessions'], $rows];
+    }
+
+    /** @return array{0: list<string>, 1: list<list<string>>} */
+    private function conditionSummary(User $user, DateRange $range, ?int $barangayId): array
+    {
+        $barangays = Barangay::query()->orderBy('name');
+        BarangayScope::apply($barangays, $user, 'id');
+        if ($barangayId !== null) {
+            $barangays->whereKey($barangayId);
+        }
+
+        $rows = [];
+        foreach ($barangays->get() as $barangay) {
+            $counts = array_fill_keys(DemoConditionSuggestions::labels(), 0);
+            $query = TriageSession::query()
+                ->with('symptoms.symptomCode')
+                ->where('barangay_id', $barangay->id)
+                ->where('completed_at', '>=', $range->startUtc())
+                ->where('completed_at', '<', $range->endExclusiveUtc());
+            BarangayScope::apply($query, $user);
+            $query->chunkById(500, function ($sessions) use (&$counts): void {
+                foreach ($sessions as $session) {
+                    foreach (DemoConditionSuggestions::forSession($session) as $label) {
+                        $counts[$label]++;
+                    }
+                }
+            });
+            foreach ($counts as $label => $count) {
+                $rows[] = [$barangay->name, $label, SuppressionRule::render($count)];
+            }
+        }
+
+        return [['Barangay', 'Possible condition', 'Sessions'], $rows];
+    }
+
     /**
      * "The log itself can be exported in de-identified form for external
      * review" (Figure 41). Staff email addresses are replaced by account ids
@@ -229,11 +291,25 @@ final class ReportGenerator
             .'body{font-family:DejaVu Sans,sans-serif;font-size:10px;color:#1f2933}'
             .'h1{font-size:15px;margin:0 0 4px}p{margin:1px 0;color:#52606d}'
             .'table{border-collapse:collapse;width:100%;margin-top:10px}'
+            .'.chart{margin:14px 0}.bar-row{margin:5px 0}.bar{display:inline-block;height:10px;background:#0d7c6c}.mask{background:#cbd2d9}'
             .'th,td{border:1px solid #cbd2d9;padding:4px 6px;text-align:left}th{background:#e4f2f0}'
             .'</style></head><body>';
         $html .= '<h1>'.$e($title).'</h1>';
         foreach (array_slice($this->preamble($title, $range, $barangay), 1) as $line) {
             $html .= '<p>'.$e($line).'</p>';
+        }
+        if ($title !== self::TYPES['audit_log']) {
+            $visible = array_values(array_filter($rows, static fn (array $row): bool => is_numeric(end($row))));
+            $max = max([0, ...array_map(static fn (array $row): int => (int) end($row), $visible)]);
+            $html .= '<div class="chart"><h2>Count chart</h2>';
+            foreach (array_slice($rows, 0, 12) as $row) {
+                $display = (string) end($row);
+                $visibleCount = is_numeric($display);
+                $width = $visibleCount && $max > 0 ? max(1, (int) round(100 * (int) $display / $max)) : 14;
+                $html .= '<div class="bar-row">'.$e(implode(' / ', array_slice($row, 0, -1))).' '
+                    .'<span class="bar'.($visibleCount ? '' : ' mask').'" style="width:'.$width.'px"></span> '.$e($display).'</div>';
+            }
+            $html .= '</div>';
         }
         $html .= '<table><thead><tr>';
         foreach ($columns as $column) {

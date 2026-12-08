@@ -1,5 +1,6 @@
 import { Async, Badge, Card, Count, DataTable, PageHeader, StatCard, formatDateTime, formatRelative, useAsync } from "@mycare/ui";
-import type { ServiceStatus } from "@mycare/api-client";
+import type { Demographics, ServiceStatus } from "@mycare/api-client";
+import { Fragment } from "react";
 import { api } from "../api";
 
 export function ServiceDot({ status }: { status: ServiceStatus }) {
@@ -91,10 +92,37 @@ export function SystemDashboardPage() {
                   )}
                 </Card>
               </div>
+              {health.demographics && <ConsoleDemographics data={health.demographics} />}
             </div>
           );
         }}
       </Async>
     </>
+  );
+}
+
+function ConsoleDemographics({ data }: { data: Demographics }) {
+  const dimensions = [
+    ["age_band", "Age range"],
+    ["gender", "Gender"],
+    ["economic_group", "Economic group"],
+  ] as const;
+
+  return (
+    <section aria-label="Demographics (demo only)" className="mc-stack">
+      <h2>Demographics (demo only)</h2>
+      <p className="mc-muted mc-small">Last 30 days · all barangays · session counts, not unique patients. Values under five are masked.</p>
+      <div className="mc-grid mc-grid-3">
+        {dimensions.map(([dimension, title]) => (
+          <Card key={dimension} title={title}>
+            <dl className="mc-defs">
+              {Object.entries(data[dimension]).map(([category, count]) => (
+                <Fragment key={category}><dt>{category.replaceAll("_", " ")}</dt><dd><Count cell={count} /></dd></Fragment>
+              ))}
+            </dl>
+          </Card>
+        ))}
+      </div>
+    </section>
   );
 }

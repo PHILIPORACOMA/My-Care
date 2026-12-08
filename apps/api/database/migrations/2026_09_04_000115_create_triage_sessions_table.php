@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Data Dictionary Table 13: TRIAGE_SESSION.
  *
- * One completed triage on one device. Anonymous by construction: there is no
- * patient identifier, no name, no GPS — only the barangay, the device, and the
- * ruleset version that produced the result. Raw symptom text never reaches
+ * One completed triage on one device. At creation there was no patient
+ * identifier, name or GPS. The additive demo migration of 2026-12-06 can add
+ * a linkable numeric label and broad demographics. Raw symptom text never reaches
  * this table; only resolved symptom codes do, via session_symptoms.
  *
  * There is deliberately no outcome_tier column — the Data Dictionary does not

@@ -49,7 +49,10 @@ export interface Dashboard {
   tiers: TierCells;
   topSymptoms: { code: string; displayName: string; count: Cell }[];
   computedAt: string | null;
+  demographics?: Demographics;
 }
+
+export type Demographics = Record<"age_band" | "gender" | "economic_group", Record<string, Cell>>;
 
 export interface TrendEntry {
   symptomCode: string;
@@ -105,6 +108,22 @@ export interface ReportSummary {
 export interface ReportList {
   types: { key: string; label: string }[];
   reports: ReportSummary[];
+}
+
+export interface DemoCase {
+  patientNumber: string | null;
+  sessionId: number;
+  barangay: string | null;
+  completedAt: string;
+  ageBand: string | null;
+  gender: string | null;
+  economicGroup: string | null;
+  possibleConditions: string[];
+}
+
+export interface LocalConditionResult {
+  suggestions: { label: string; evidenceCodes: string[] }[];
+  note: string;
 }
 
 export interface GenerateReportInput {
@@ -243,6 +262,7 @@ export interface SystemHealth {
     deviceDisagreements: number;
   } | null;
   barangays: { id: number; name: string; devices: number; lastSyncAt: string | null }[];
+  demographics?: Demographics;
 }
 
 /** Validation errors from a 422, keyed by field path. */

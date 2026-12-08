@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Staff;
 use App\Domain\Aggregation\DateRange;
 use App\Domain\Auth\BarangayScope;
 use App\Domain\Reports\ReportGenerator;
+use App\Domain\Reports\DemoFeature;
 use App\Http\Controllers\Controller;
 use App\Models\Report;
 use App\Models\User;
@@ -36,6 +37,7 @@ class ReportController extends Controller
 
         return response()->json([
             'types' => collect(ReportGenerator::TYPES)
+                ->when(! DemoFeature::enabled(), fn ($types) => $types->except(['demo_demographics', 'demo_conditions']))
                 ->when(! BarangayScope::isUnscoped($user), fn ($types) => $types->except('audit_log'))
                 ->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label])
                 ->values(),

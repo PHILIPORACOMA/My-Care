@@ -11,6 +11,9 @@
 */
 
 return [
+    // Demo only. Production refuses these reports even if the flag is set.
+    'demo_reports' => (bool) env('MYCARE_DEMO_REPORTS', false),
+    'local_ai_model' => env('MYCARE_LOCAL_AI_MODEL', ''),
 
     /*
     | A short build identifier shown on the System Dashboard (Figure 37),

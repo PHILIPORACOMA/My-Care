@@ -111,6 +111,10 @@ final class BatchIngestor
 
         $record = TriageSession::create([
             'client_session_uuid' => $session['client_session_uuid'],
+            'patient_number' => $session['patient_number'] ?? null,
+            'age_band' => $session['age_band'] ?? null,
+            'gender' => $session['gender'] ?? null,
+            'economic_group' => $session['economic_group'] ?? null,
             'barangay_id' => $session['barangay_id'],
             'device_id' => $device->getKey(),
             'ruleset_version_id' => $version->getKey(),

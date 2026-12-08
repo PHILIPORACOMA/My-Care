@@ -16,9 +16,11 @@ export function SettingsScreen(props: {
   pending: number;
   lastSyncAt?: string;
   barangayName: string;
+  patientNumber?: string;
   onLanguage: (language: LanguageCode) => void;
   onBack: () => void;
   onChangeBarangay: () => void;
+  onEditProfile?: () => void;
   onStartOver: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -57,6 +59,13 @@ export function SettingsScreen(props: {
 
       <p className="row-label">{props.t("dataAndStorage")}</p>
       <div className="rows">
+        {props.patientNumber && <div className="row"><span>{props.t("numericIdLabel")}</span><strong>{props.patientNumber}</strong></div>}
+        {props.onEditProfile && <div className="row">
+          <span>{props.t("profileTitle")}</span>
+          <button className="btn btn-outline btn-small row-action" onClick={props.onEditProfile}>
+            {props.t("editProfile")}
+          </button>
+        </div>}
         {/* Moving to another barangay keeps this device and its unsent checks;
             only new checks are recorded under the new barangay. */}
         <div className="row">

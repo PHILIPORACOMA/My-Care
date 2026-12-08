@@ -5,7 +5,7 @@ import type { LanguageCode, RulesetBundle } from "@mycare/ruleset";
  *
  * Three stores, and a deliberate absence:
  *
- *   prefs   language, barangay, age confirmation, device credential, bundle
+ *   prefs   language, barangay, optional profile, numeric ID, device credential, bundle
  *   queue   finished sessions waiting to upload
  *   facilities  emergency contacts for "Call for help" (Figure 27)
  *
@@ -63,6 +63,10 @@ export type ChosenBarangay = Omit<Barangay, "id"> & { id: number | null };
 /** One finished triage, in the shape the sync endpoint accepts. */
 export interface QueuedSession {
   client_session_uuid: string;
+  patient_number?: string;
+  age_band?: string | null;
+  gender?: string | null;
+  economic_group?: string | null;
   barangay_id: number;
   ruleset_version_label: string;
   matched_rule_code: string | null;
@@ -74,6 +78,10 @@ export interface QueuedSession {
 }
 
 export interface Prefs {
+  patientNumber?: string;
+  ageBand?: string | null;
+  gender?: string | null;
+  economicGroup?: string | null;
   language?: LanguageCode;
   barangay?: ChosenBarangay;
   ageConfirmed?: boolean;
@@ -82,6 +90,16 @@ export interface Prefs {
   facilities?: Facility[];
   barangays?: Barangay[];
   lastSyncAt?: string;
+}
+
+/** A random numeric label for this browser profile, never derived from a name. */
+export async function ensurePatientNumber(): Promise<string> {
+  const prefs = await readPrefs();
+  if (prefs.patientNumber) return prefs.patientNumber;
+  const digits = crypto.getRandomValues(new Uint8Array(16));
+  const number = Array.from(digits, (digit, index) => String(index === 0 ? (digit % 9) + 1 : digit % 10)).join("");
+  await writePrefs({ patientNumber: number });
+  return number;
 }
 
 function open(): Promise<IDBDatabase> {

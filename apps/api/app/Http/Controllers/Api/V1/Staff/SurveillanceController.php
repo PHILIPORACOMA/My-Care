@@ -8,6 +8,8 @@ use App\Domain\Aggregation\DateRange;
 use App\Domain\Aggregation\SuppressionRule;
 use App\Domain\Auth\BarangayScope;
 use App\Domain\Device\PendingQueueReport;
+use App\Domain\Reports\DemoFeature;
+use App\Domain\Reports\DemographicSummary;
 use App\Http\Controllers\Controller;
 use App\Models\Barangay;
 use App\Models\Device;
@@ -46,7 +48,7 @@ class SurveillanceController extends Controller
     }
 
     /** Figure 31, Dashboard. */
-    public function dashboard(Request $request): JsonResponse
+    public function dashboard(Request $request, DemographicSummary $demographics): JsonResponse
     {
         $user = $this->user($request);
         $range = DateRange::fromInput($request->query('from'), $request->query('to'));
@@ -67,13 +69,18 @@ class SurveillanceController extends Controller
             ])
             ->values();
 
-        return response()->json([
+        $payload = [
             'range' => $range->toArray(),
             'total' => SuppressionRule::cell(array_sum($tiers)),
             'tiers' => SuppressionRule::partition($tiers),
             'topSymptoms' => $top,
             'computedAt' => $this->reader->lastComputedAt(),
-        ]);
+        ];
+        if (DemoFeature::enabled()) {
+            $payload['demographics'] = $demographics->dashboard($user, $range, $barangayId);
+        }
+
+        return response()->json($payload);
     }
 
     /** Figure 32, Trends & Surveillance (UT-017). */

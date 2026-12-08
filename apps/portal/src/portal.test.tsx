@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Dashboard, FacilityEntry, StaffUser, Trends } from "@mycare/api-client";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,8 @@ const api = {
     facilities: vi.fn(async () => facilities),
     map: vi.fn(),
     reports: vi.fn(),
+    demoCases: vi.fn(),
+    localSuggestions: vi.fn(),
     generateReport: vi.fn(),
     downloadReport: vi.fn(),
   },
@@ -61,6 +63,7 @@ const { App } = await import("./App");
 const { AuthProvider } = await import("./auth");
 const { TrendsPage } = await import("./pages/TrendsPage");
 const { EmergencyNumbersPage } = await import("./pages/EmergencyNumbersPage");
+const { ReportsPage } = await import("./pages/ReportsPage");
 
 function renderIn(children: React.ReactNode, path = "/") {
   return render(
@@ -94,7 +97,40 @@ describe("portal", () => {
     // Figure 31's heading: "Brgy. {name} — Triage overview".
     await waitFor(() => expect(screen.getByRole("heading", { name: /Brgy\. Valladolid/ })).toBeInTheDocument());
     expect(screen.queryByLabelText("Barangay")).toBeNull();
-    expect(api.staff.dashboard).toHaveBeenCalled();
+    await waitFor(() => expect(api.staff.dashboard).toHaveBeenCalled());
+  });
+
+  it("shows masked demographic session counts when demo data is available", async () => {
+    api.staff.dashboard.mockResolvedValueOnce({
+      ...dashboard,
+      demographics: {
+        age_band: { "18-29": cell(5), "Not stated": cell(null) },
+        gender: { female: cell(5), "Not stated": cell(null) },
+        economic_group: { low: cell(5), "Not stated": cell(null) },
+      },
+    });
+    renderApp();
+    expect(await screen.findByRole("region", { name: "Demographics (demo only)" })).toBeInTheDocument();
+    expect(screen.getByText(/Session counts, not unique patients/)).toBeInTheDocument();
+    expect(screen.getAllByTitle(/Fewer than 5/).length).toBeGreaterThan(0);
+  });
+
+  it("shows local model suggestions only after staff requests them", async () => {
+    api.staff.reports.mockResolvedValue({ types: [{ key: "demo_demographics", label: "Demographics (demo only)" }], reports: [] });
+    api.staff.demoCases.mockResolvedValue([{ sessionId: 9, patientNumber: "1234567890123456", completedAt: "2026-12-08T00:00:00Z", barangay: "Valladolid", ageBand: null, gender: null, economicGroup: null, possibleConditions: ["Urinary tract infection"] }]);
+    api.staff.localSuggestions.mockResolvedValue({ suggestions: [{ label: "Urinary tract infection", evidenceCodes: ["painful_urination"] }], note: "Staff review only" });
+    renderIn(<ReportsPage />);
+    const button = await screen.findByRole("button", { name: "Generate suggestions" });
+    expect(api.staff.localSuggestions).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Reference associations: Urinary tract infection/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Urinary tract infection \(painful_urination\)/)).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Possible conditions" })).toBeNull();
+    expect(api.staff.localSuggestions).toHaveBeenCalledWith(9);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   /*

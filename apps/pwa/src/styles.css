@@ -465,6 +465,23 @@ button.pill {
   margin-top: var(--s-6);
 }
 
+.screen-profile label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-weight: 600;
+}
+
+.screen-profile select {
+  width: 100%;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
 .home-card-mark {
   width: 56px;
   height: 56px;

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   DataTable,
+  Dialog,
   PageHeader,
   SelectField,
   formatDate,
@@ -12,7 +13,8 @@ import {
   saveBlob,
   useAsync,
 } from "@mycare/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { DemoCase, LocalConditionResult } from "@mycare/api-client";
 import { api } from "../api";
 import { PrivacyNote, RangeFilters, useRangeFilters } from "./filters";
 
@@ -94,6 +96,8 @@ export function ReportsPage() {
               </PrivacyNote>
             </Card>
 
+            {data.types.some((entry) => entry.key === "demo_demographics") && <DemoCasesPanel range={range} />}
+
             <Card title="Recently generated">
               <DataTable
                 rows={data.reports}
@@ -121,6 +125,94 @@ export function ReportsPage() {
           </div>
         )}
       </Async>
+    </>
+  );
+}
+
+function DemoCasesPanel({ range }: { range: { from: string; to: string; barangayId?: number | null } }) {
+  const cases = useAsync(() => api.staff.demoCases(range), [range.from, range.to, range.barangayId]);
+  const [selectedCase, setSelectedCase] = useState<DemoCase | null>(null);
+  const [result, setResult] = useState<LocalConditionResult>();
+  const [busy, setBusy] = useState<number>();
+  const [error, setError] = useState<string>();
+  const requestId = useRef(0);
+
+  async function generate(row: DemoCase) {
+    const currentRequest = ++requestId.current;
+    setSelectedCase(row);
+    setResult(undefined);
+    setError(undefined);
+    setBusy(row.sessionId);
+    try {
+      const generated = await api.staff.localSuggestions(row.sessionId);
+      if (requestId.current === currentRequest) setResult(generated);
+    } catch (cause) {
+      if (requestId.current === currentRequest) setError(cause instanceof Error ? cause.message : "Local model request failed.");
+    } finally {
+      if (requestId.current === currentRequest) setBusy(undefined);
+    }
+  }
+
+  function closeDialog() {
+    requestId.current += 1;
+    setSelectedCase(null);
+    setBusy(undefined);
+  }
+
+  return (
+    <>
+      <Card title="Possible conditions for staff review (demo only)">
+        <p>Unreviewed associations from public references. These are not diagnoses. Patient triage guidance does not use them.</p>
+        <Async state={cases}>
+        {(rows: DemoCase[]) => (
+          <DataTable
+            rows={rows}
+            rowKey={(row) => row.sessionId}
+            empty="No synced cases in this range."
+            columns={[
+              { key: "id", header: "Numeric ID", render: (row) => row.patientNumber ?? "Earlier session" },
+              { key: "when", header: "Completed", render: (row) => formatDateTime(row.completedAt) },
+              { key: "barangay", header: "Barangay", render: (row) => row.barangay ?? "—" },
+              { key: "age", header: "Age range", render: (row) => row.ageBand ?? "Not stated" },
+              { key: "gender", header: "Gender", render: (row) => row.gender ?? "Not stated" },
+              { key: "economic", header: "Economic group", render: (row) => row.economicGroup ?? "Not stated" },
+              { key: "local", header: "Local GenAI trial", render: (row) => {
+                return (
+                  <Button size="sm" variant="secondary" busy={busy === row.sessionId} onClick={() => void generate(row)}>
+                    Generate suggestions
+                  </Button>
+                );
+              } },
+            ]}
+          />
+        )}
+        </Async>
+      </Card>
+      <Dialog
+        open={selectedCase !== null}
+        title={`Possible conditions — ${selectedCase?.patientNumber ?? "earlier session"}`}
+        onClose={closeDialog}
+        footer={<Button variant="secondary" onClick={closeDialog}>Close</Button>}
+      >
+        <p>Reference associations: {selectedCase?.possibleConditions.join(", ") || "No demo association"}</p>
+        {busy === selectedCase?.sessionId && <p>Generating local suggestions…</p>}
+        {error && <Banner tone="danger">{error}</Banner>}
+        {result && (
+          <>
+            <h3>Local model suggestions</h3>
+            {result.suggestions.length === 0 ? (
+              <p>Insufficient coded information.</p>
+            ) : (
+              <ul>
+                {result.suggestions.map((item) => (
+                  <li key={item.label}>{item.label} ({item.evidenceCodes.join(", ")})</li>
+                ))}
+              </ul>
+            )}
+            <p className="mc-small">Unvalidated local-model output. Staff review only.</p>
+          </>
+        )}
+      </Dialog>
     </>
   );
 }

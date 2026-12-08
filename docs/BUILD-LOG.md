@@ -2869,3 +2869,55 @@ rebuilding with any change, and reopening.
 
 Tests: `apps/pwa/src/update-notice.test.tsx` (17). A mutation check confirmed
 the ruleset-change test fails when the detection line is removed.
+
+### 9aw - Oral-defense demo reports (2026-12-06)
+
+Philipo approved a demo-only extension before the manuscript amendment
+(ADR-0009). Only the PWA's `dev:demo` mode keeps a random numeric label in IndexedDB
+until Start over, and lets a patient set optional age band, gender, and
+self-described economic group in Settings. Finished sessions snapshot those fields; the sync API accepts
+them as nullable values so older offline queues continue to work. No name,
+birthday, GPS, or raw symptom text is sent. The label links repeat sessions,
+so calling these records strictly anonymous would be inaccurate.
+
+The staff portal shows up to 100 recent scoped cases with nonfinal possible
+condition labels from seven public-reference mappings. The labels are
+unreviewed demo content, not a diagnosis or a triage input. A separate
+demographic and possible-condition CSV/PDF reports use the single suppression rule, and PDF reports add
+bars for visible counts and masked markers for suppressed counts. `MYCARE_DEMO_REPORTS` defaults off and
+production refuses these staff surfaces even when the flag is set.
+
+**Still owed:** manuscript scope/Data Dictionary/privacy/Figure 34 amendment;
+clinical review of the seven mappings, categories and translations; decision
+on individual case access and retention. The existing production checklist
+tracks this. A reminder to check amendment status was scheduled for
+2026-12-07 09:00 Asia/Manila.
+
+### 9ax - Demo demographic summaries on staff dashboards (2026-12-08)
+
+The RHU portal dashboard now shows age-range, gender, and economic-group session
+counts for its selected date range and barangay. The super-admin system dashboard
+shows the same categories across all barangays for the last 30 days. Both use a
+shared reader with `BarangayScope` and `SuppressionRule::partition`, so small
+categories and a complementary category are masked. The API omits these panels
+unless local demo reporting is enabled. The report's existing "Not stated" row
+is unchanged; its treatment remains a later decision. Dashboard figures and
+privacy text in the manuscript still need amendment.
+
+### 9ay - Temporary local GenAI staff trial (2026-12-08)
+
+At the user's request, the staff case panel gained an on-demand local model
+button. It sends coded symptoms and allowed demo labels to loopback Ollama,
+then rejects invented labels. Output is not stored or shown to patients. This
+is a reversible interface trial, not clinical validation. See ADR-0010;
+remove the trial after the user tests it and requests the rollback.
+
+### 9az - Wider demo condition catalog and result modal (2026-12-08)
+
+The unreviewed demo catalog now has source-linked associations for 34 of the
+draft ruleset's 50 symptom codes (ADR-0009). The other 16 stay unmapped when a
+code alone does not support a useful illness label or only describes an injury.
+The staff report row opens a dialog for reference associations, local-model
+loading, output, and errors; the table no longer prints condition strings.
+The local model still returns at most three catalog labels and has no effect on
+triage. Clinical review and the manuscript/privacy amendment remain owed.

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Data Dictionary Table 13: TRIAGE_SESSION.
  *
- * Anonymous by construction. There is no tier column: the tier is recovered by
+ * Demo sessions may carry a linkable numeric label. There is no tier column: the tier is recovered by
  * replaying the session through the triage engine (Domain/Triage/EngineReplayer,
  * ADR-0007), and aggregates are read from AGGREGATE_STAT.
  *
@@ -22,6 +22,7 @@ class TriageSession extends Model
     protected $fillable = [
         'client_session_uuid', 'barangay_id', 'device_id', 'ruleset_version_id',
         'matched_rule_id', 'sync_batch_id', 'language',
+        'patient_number', 'age_band', 'gender', 'economic_group',
         'started_at', 'completed_at', 'synced_at',
     ];
 

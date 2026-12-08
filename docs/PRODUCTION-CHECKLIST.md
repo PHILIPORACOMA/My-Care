@@ -14,9 +14,9 @@ add a line to the log at the bottom. Started 2026-11-14.
 | 4. Server | 0 / 7 | not started; scripted and CI-proven |
 | 5. First run | 0 / 5 | waits on 1, 3 and 4 |
 | 6. Prove it before launch | 0 / 5 | waits on 5 |
-| 7. Manuscript paperwork | 0 / 3 | not blocking |
+| 7. Manuscript paperwork | 0 / 4 | not blocking |
 | 8. Code health | 0 / 1 | not blocking |
-| **Total** | **3 / 39** | |
+| **Total** | **3 / 40** | |
 
 **Next up:** §1's first three items (v1 paperwork, Part C, lexicon terms) and
 §3's facilities and staff lists. They are all people's work, and everything
@@ -163,6 +163,11 @@ City Health Office · **S** whoever runs the server.
 
 ## 7. Manuscript paperwork (not blocking launch, but owed)
 
+- [ ] Amend scope, Data Dictionary, privacy model, and Figures 31, 34, and 37 before enabling
+      persistent numeric IDs, demographics, or possible-condition reports in
+      production (ADR-0009). Review demo labels and translations clinically.
+- [ ] If retaining the temporary local GenAI trial, amend the manuscript and
+      obtain clinical validation and privacy review first (ADR-0010).
 - [ ] Table 19: add `created_at` in the .docx (approved amendment).
 - [ ] Data Dictionary intro: say session records sync, not only aggregates.
 - [ ] Figure 22's screenshot no longer matches the redesigned input screen

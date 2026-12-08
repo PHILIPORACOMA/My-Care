@@ -7,6 +7,7 @@ import { bundledBarangays, resolveBarangay } from "./barangays";
 import { translatorFor } from "./i18n";
 import { acceptAppUpdate, dismissRulesNotice, onUpdateState, postponeAppUpdate, type UpdateState } from "./updates";
 import { AgeScreen, BarangayScreen, LanguageScreen, SplashScreen } from "./screens/Onboarding";
+import { ProfileScreen } from "./screens/Profile";
 import { ClarifyScreen, InputScreen, ProcessingScreen } from "./screens/Check";
 import { HomeScreen } from "./screens/Home";
 import { UpdateNotice } from "./screens/UpdateNotice";
@@ -16,6 +17,7 @@ import { StorageErrorScreen } from "./screens/StorageError";
 import {
   clearEverything,
   deleteStorage,
+  ensurePatientNumber,
   readPrefs,
   writePrefs,
   type Barangay,
@@ -54,6 +56,7 @@ type Screen =
   | "splash"
   | "language"
   | "age"
+  | "profile"
   | "barangay"
   | "home"
   | "input"
@@ -127,6 +130,7 @@ export function App() {
           : t("serverProblemBody");
 
   const language: LanguageCode = prefs.language ?? "en";
+  const demoReports = import.meta.env.MODE === "demo";
   const t = useMemo(() => translatorFor(language), [language]);
   // `npm run dev:demo` only: draft vocabulary (./demo), loaded on demand so a
   // normal build never contains it.
@@ -262,6 +266,10 @@ export function App() {
     let rechoose = false;
     try {
       await save({ barangay: choice });
+      if (demoReports) {
+        await ensurePatientNumber();
+        setPrefs(await readPrefs());
+      }
       rechoose = !(await completeSetup());
     } catch (e) {
       setBlocker(blockerFor(e));
@@ -314,6 +322,7 @@ export function App() {
 
     // The server does not know demo mode's invented content (./demo).
     if (demo?.isDemoOnly(codes, Object.keys(input.answers))) return;
+    const patientNumber = demoReports ? await ensurePatientNumber() : undefined;
     await recordSession(
       buildSession({
         bundle,
@@ -322,6 +331,10 @@ export function App() {
         barangayId,
         language,
         startedAt: check.startedAt,
+        patientNumber,
+        ageBand: demoReports ? prefs.ageBand : undefined,
+        gender: demoReports ? prefs.gender : undefined,
+        economicGroup: demoReports ? prefs.economicGroup : undefined,
       })
     );
   }
@@ -385,6 +398,19 @@ export function App() {
           }}
           // "Sessions where the user declines are not recorded" (Figure 19).
           onDecline={() => undefined}
+        />
+      );
+
+    case "profile":
+      return (
+        <ProfileScreen
+          t={t}
+          initial={{ ageBand: prefs.ageBand, gender: prefs.gender, economicGroup: prefs.economicGroup }}
+          onContinue={async (profile) => {
+            await save(profile);
+            if (!prefs.barangay) void loadBarangays();
+            setScreen(prefs.barangay ? "home" : "barangay");
+          }}
         />
       );
 
@@ -522,6 +548,7 @@ export function App() {
       return (
         <SettingsScreen
           t={t}
+          patientNumber={demoReports ? prefs.patientNumber : undefined}
           language={language}
           bundle={prefs.bundle}
           pending={sync.pending}
@@ -536,6 +563,7 @@ export function App() {
             void loadBarangays();
             setScreen("barangay");
           }}
+          onEditProfile={demoReports ? () => setScreen("profile") : undefined}
           onStartOver={async () => {
             await clearEverything();
             setPrefs({});
