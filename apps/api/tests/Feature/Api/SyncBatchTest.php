@@ -33,6 +33,28 @@ it('stores a batch and returns 201', function () {
         ->and(SyncBatch::count())->toBe(1);
 });
 
+it('stores optional numeric profile fields and accepts older sessions without them', function () {
+    $profile = [
+        'patient_number' => '1234567890123456',
+        'age_band' => '30-44',
+        'gender' => 'female',
+        'economic_group' => 'middle',
+    ];
+    $this->withHeaders($this->asDevice($this->device))
+        ->postJson('/api/v1/sync/batches', $this->payload(sessionOverrides: $profile))
+        ->assertStatus(201);
+    $stored = TriageSession::firstOrFail();
+    expect($stored->patient_number)->toBe($profile['patient_number'])
+        ->and($stored->age_band)->toBe('30-44')
+        ->and($stored->gender)->toBe('female')
+        ->and($stored->economic_group)->toBe('middle');
+
+    $this->withHeaders($this->asDevice($this->device))
+        ->postJson('/api/v1/sync/batches', $this->payload())
+        ->assertStatus(201);
+    expect(TriageSession::count())->toBe(2);
+});
+
 /*
  * UT-015. The load-bearing test of this endpoint: a device that cannot tell
  * whether its upload or merely its acknowledgement was lost must be able to

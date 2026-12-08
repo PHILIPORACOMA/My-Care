@@ -109,6 +109,10 @@ hard bundle budget.
   names ship in `src/barangays.ts`, names only (BUILD-LOG 9c). Self-hosts its
   font and **deliberately imports nothing from `packages/ui`** — different
   visual language, hard bundle budget.
+  ADR-0009 adds an optional demo profile in IndexedDB. Its numeric label links
+  repeat sessions until Start over, so those demo records are linkable, not
+  strictly anonymous. Only `dev:demo` sends these fields. Staff-only demo reports
+  require an explicit API flag and refuse to run in production.
 
 Dependency direction is unchanged: `apps/*` → `packages/*`, never the reverse.
 

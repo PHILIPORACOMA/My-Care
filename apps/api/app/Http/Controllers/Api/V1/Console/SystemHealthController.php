@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api\V1\Console;
 use App\Domain\Accounts\AccountManager;
 use App\Domain\Aggregation\Aggregator;
 use App\Domain\Aggregation\SuppressionRule;
+use App\Domain\Aggregation\DateRange;
+use App\Domain\Reports\DemoFeature;
+use App\Domain\Reports\DemographicSummary;
 use App\Domain\Device\PendingQueueReport;
 use App\Domain\Ruleset\RulesetStatus;
 use App\Domain\Triage\EngineReplayer;
@@ -18,6 +21,7 @@ use App\Models\TriageSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +36,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SystemHealthController extends Controller
 {
-    public function __invoke(AccountManager $accounts): JsonResponse
+    public function __invoke(Request $request, AccountManager $accounts, DemographicSummary $demographics): JsonResponse
     {
         $now = CarbonImmutable::now('UTC');
 
@@ -56,7 +60,7 @@ class SystemHealthController extends Controller
         $aggregationFresh = $lastRun !== null
             && CarbonImmutable::parse($lastRun['finishedAt'])->greaterThan($now->subMinutes(30));
 
-        return response()->json([
+        $payload = [
             'appVersion' => config('mycare.version'),
             'checkedAt' => $now->toIso8601String(),
             'services' => [
@@ -111,6 +115,11 @@ class SystemHealthController extends Controller
                     'lastSyncAt' => $last?->toIso8601String(),
                 ];
             }),
-        ]);
+        ];
+        if (DemoFeature::enabled()) {
+            $payload['demographics'] = $demographics->dashboard($request->user(), DateRange::lastDays(30), null);
+        }
+
+        return response()->json($payload);
     }
 }

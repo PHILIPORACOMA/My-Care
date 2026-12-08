@@ -30,6 +30,31 @@ do not let this drift from the code.
 
 ## Notes
 
+- **2026-12-06 demo extension (ADR-0009):** `apps/pwa/src/patient-number.test.ts`
+  checks the local numeric ID lifecycle (UT-012); `apps/pwa/src/demo-profile.test.tsx`
+  checks demo-only demographic entry; `apps/api/tests/Feature/Api/SyncBatchTest.php`
+  checks optional profile sync and legacy clients (UT-012); and
+  `apps/api/tests/Feature/Staff/DemoReportsTest.php` checks staff scope,
+  suppression, and CSV/PDF generation (UT-016, UT-018, UT-020). These tests
+  do not validate medical condition labels.
+
+- **2026-12-08 dashboard extension:** `DemoReportsTest.php` checks demo-only
+  demographic cells on RHU and super-admin dashboards, barangay scope, and
+  suppressed values (UT-016, UT-017, UT-020). `apps/portal/src/portal.test.tsx`
+  checks the portal's masked demographic display.
+
+- **2026-12-08 temporary local model trial:** `DemoReportsTest.php` checks
+  loopback-only requests, RHU scope, exclusion of the numeric patient label,
+  and rejection of invented condition labels. `apps/portal/src/portal.test.tsx`
+  checks that staff must request a suggestion before it appears. These test
+  containment, not medical validity.
+
+- **2026-12-08 demo catalog and modal:** `DemoReportsTest.php` checks a sample
+  of the expanded sourced associations and an unmapped code;
+  `apps/portal/src/portal.test.tsx` checks that the staff-only local result
+  appears in a dismissible dialog. These tests do not establish clinical
+  accuracy or completeness.
+
 - UT-005 and UT-009 are the two test cases whose *engine* behavior is
   buildable in Phase 2, since `packages/triage-engine` only needs a
   ruleset bundle and pre-resolved symptom codes — it does not depend on

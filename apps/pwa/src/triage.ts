@@ -157,12 +157,22 @@ export function buildSession(args: {
   barangayId: number;
   language: LanguageCode;
   startedAt: string;
+  patientNumber?: string;
+  ageBand?: string | null;
+  gender?: string | null;
+  economicGroup?: string | null;
 }): QueuedSession {
   const { present, negated } = resolveCodes(args.input);
   const matchFor = (code: string) => args.input.matches.find((m) => m.symptomCode === code);
 
   return {
     client_session_uuid: crypto.randomUUID(),
+    ...(args.patientNumber ? {
+      patient_number: args.patientNumber,
+      age_band: args.ageBand ?? null,
+      gender: args.gender ?? null,
+      economic_group: args.economicGroup ?? null,
+    } : {}),
     barangay_id: args.barangayId,
     ruleset_version_label: args.bundle.versionLabel,
     matched_rule_code: args.result.matchedRuleCode ?? null,

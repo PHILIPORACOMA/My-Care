@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\V1\DeviceRegistrationController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
 use App\Http\Controllers\Api\V1\RulesetController;
 use App\Http\Controllers\Api\V1\Staff\AuthController;
+use App\Http\Controllers\Api\V1\Staff\DemoCaseController;
+use App\Http\Controllers\Api\V1\Staff\LocalConditionController;
 use App\Http\Controllers\Api\V1\Staff\FacilityDirectoryController;
 use App\Http\Controllers\Api\V1\Staff\ReportController;
 use App\Http\Controllers\Api\V1\Staff\SurveillanceController;
@@ -80,6 +82,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/map', [SurveillanceController::class, 'map'])->name('map');
 
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/demo-cases', DemoCaseController::class)->name('demo-cases');
+            Route::post('/demo-cases/{session}/local-suggestions', LocalConditionController::class)->name('demo-cases.local-suggestions');
             Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
             Route::get('/reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
 

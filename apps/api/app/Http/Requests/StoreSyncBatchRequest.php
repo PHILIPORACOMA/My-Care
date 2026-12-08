@@ -16,9 +16,8 @@ use Illuminate\Foundation\Http\FormRequest;
  * validated(), a future client that started sending `symptom_text` would have
  * it silently dropped rather than persisted.
  *
- * Equally, there is no patient identifier of any kind: no name, no age, no
- * contact, no coordinates. Barangay is the finest granularity the system
- * records (RA 10173, anonymous patients).
+ * The optional demo profile carries a random numeric label and broad
+ * demographic categories. It never carries a name, birthday, contact or GPS.
  */
 class StoreSyncBatchRequest extends FormRequest
 {
@@ -39,6 +38,10 @@ class StoreSyncBatchRequest extends FormRequest
             'sessions' => ['present', 'array', 'max:500'],
 
             'sessions.*.client_session_uuid' => ['required', 'uuid'],
+            'sessions.*.patient_number' => ['nullable', 'regex:/^[1-9][0-9]{15}$/'],
+            'sessions.*.age_band' => ['nullable', 'in:18-29,30-44,45-59,60+'],
+            'sessions.*.gender' => ['nullable', 'in:female,male,self_described'],
+            'sessions.*.economic_group' => ['nullable', 'in:low,middle,high'],
             'sessions.*.barangay_id' => ['required', 'integer', 'exists:barangays,id'],
             'sessions.*.ruleset_version_label' => ['required', 'string', 'max:20'],
             'sessions.*.matched_rule_code' => ['nullable', 'string', 'max:20'],

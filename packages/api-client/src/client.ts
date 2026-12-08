@@ -8,6 +8,8 @@ import type {
   ConsoleUser,
   Dashboard,
   DateRangeParams,
+  DemoCase,
+  LocalConditionResult,
   FacilityEntry,
   FacilityInput,
   FieldErrors,
@@ -144,6 +146,10 @@ export function createClient(options: ClientOptions = {}) {
       facilities: () => json<{ facilities: FacilityEntry[] }>("GET", "/api/v1/staff/facilities").then((r) => r.facilities),
       map: (params: DateRangeParams) => json<AggregateMap>("GET", `/api/v1/staff/map${query({ ...params })}`),
       reports: () => json<ReportList>("GET", "/api/v1/staff/reports"),
+      demoCases: (params: DateRangeParams & { barangayId?: number | null }) =>
+        json<{ cases: DemoCase[] }>("GET", `/api/v1/staff/demo-cases${query({ ...params })}`).then((r) => r.cases),
+      localSuggestions: (sessionId: number) =>
+        json<LocalConditionResult>("POST", `/api/v1/staff/demo-cases/${sessionId}/local-suggestions`),
       generateReport: (input: GenerateReportInput) =>
         json<{ report: ReportSummary }>("POST", "/api/v1/staff/reports", input).then((r) => r.report),
       /** Fetches the file with the session cookie; the caller saves the Blob. */

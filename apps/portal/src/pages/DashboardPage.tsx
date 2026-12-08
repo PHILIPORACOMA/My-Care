@@ -1,4 +1,4 @@
-import type { Cell, Dashboard } from "@mycare/api-client";
+import type { Cell, Dashboard, Demographics } from "@mycare/api-client";
 import {
   Async,
   Card,
@@ -15,7 +15,7 @@ import {
   shiftDays,
   useAsync,
 } from "@mycare/ui";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { BarangayPicker, PrivacyNote } from "./filters";
@@ -131,9 +131,36 @@ export function DashboardPage() {
                 Symptoms with fewer than five sessions are left out of this ranking entirely — ordering them would reveal their relative sizes.
               </PrivacyNote>
             </Card>
+            {now.demographics && <DemographicCards data={now.demographics} />}
           </div>
         )}
       </Async>
     </>
+  );
+}
+
+const DEMOGRAPHIC_LABELS = {
+  age_band: "Age range",
+  gender: "Gender",
+  economic_group: "Economic group",
+} as const;
+
+function DemographicCards({ data }: { data: Demographics }) {
+  return (
+    <section aria-label="Demographics (demo only)" className="mc-stack">
+      <h2>Demographics (demo only)</h2>
+      <p className="mc-muted mc-small">Session counts, not unique patients. Values under five are masked.</p>
+      <div className="mc-grid mc-grid-3">
+        {(Object.keys(DEMOGRAPHIC_LABELS) as (keyof Demographics)[]).map((dimension) => (
+          <Card key={dimension} title={DEMOGRAPHIC_LABELS[dimension]}>
+            <dl className="mc-defs">
+              {Object.entries(data[dimension]).map(([category, count]) => (
+                <Fragment key={category}><dt>{category.replaceAll("_", " ")}</dt><dd><Count cell={count} /></dd></Fragment>
+              ))}
+            </dl>
+          </Card>
+        ))}
+      </div>
+    </section>
   );
 }
