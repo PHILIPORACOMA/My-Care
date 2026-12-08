@@ -2921,3 +2921,20 @@ The staff report row opens a dialog for reference associations, local-model
 loading, output, and errors; the table no longer prints condition strings.
 The local model still returns at most three catalog labels and has no effect on
 triage. Clinical review and the manuscript/privacy amendment remain owed.
+
+### 9ba - Demo patient possible illness after triage (2026-12-08)
+
+The local `dev:demo` patient PWA now shows up to three Qwen-selected catalog
+labels below the deterministic triage advice. It labels them "Possible illness
+(AI demo)" and warns that a health worker must confirm. The request sends
+only positive and negated symptom codes and fixed clarification answers to a
+device-authenticated, rate-limited API endpoint. The endpoint calls loopback
+Ollama and stores no model output. Offline or unavailable Qwen leaves the
+triage result visible and shows an unavailable message. The output has no
+probability, diagnosis, prescription, or tier authority.
+
+This changes the earlier staff-only demo decision and the manuscript's
+patient result, offline, limitations, and privacy descriptions. The labels
+are English; Tagalog/Cebuano UI text is a draft. Clinical and language review
+remain owed. The full amendment list is in
+`docs/MANUSCRIPT-AMENDMENT-TRACKER.md` (ADR-0009, ADR-0010).

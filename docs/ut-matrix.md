@@ -55,6 +55,14 @@ do not let this drift from the code.
   appears in a dismissible dialog. These tests do not establish clinical
   accuracy or completeness.
 
+- **2026-12-08 patient demo result (UT-006, UT-012):**
+  `apps/pwa/src/possible-illness.test.tsx` checks that a possible illness
+  appears after the RHU advice, the request contains coded symptoms but no raw
+  phrase or patient number, and an offline model does not hide the tier.
+  `apps/api/tests/Feature/Api/DevicePossibleIllnessTest.php` checks the device
+  gate, local-demo restriction, catalog-only labels, and rejected extra
+  identity fields. These tests do not establish clinical accuracy.
+
 - UT-005 and UT-009 are the two test cases whose *engine* behavior is
   buildable in Phase 2, since `packages/triage-engine` only needs a
   ruleset bundle and pre-resolved symptom codes — it does not depend on

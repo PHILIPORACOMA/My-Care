@@ -94,6 +94,22 @@ export const deviceApi = {
   facilities: (token: string) =>
     request<{ facilities: Facility[] }>("/api/v1/facilities", {}, token).then((r) => r.facilities),
 
+  /** Local demo only: Qwen receives codes and fixed answers, never raw words. */
+  possibleIllness: (
+    token: string,
+    positiveSymptomCodes: string[],
+    negatedSymptomCodes: string[],
+    clarificationAnswers: { questionKey: string; answer: string }[]
+  ) =>
+    request<{ suggestions: { label: string; evidenceCodes: string[] }[] }>(
+      "/api/v1/demo/possible-illness",
+      {
+        method: "POST",
+        body: JSON.stringify({ positiveSymptomCodes, negatedSymptomCodes, clarificationAnswers }),
+      },
+      token
+    ),
+
   /**
    * UT-012, UT-015: upload a batch. The batch uuid is generated before the
    * first attempt and reused on every retry, so a lost acknowledgement cannot

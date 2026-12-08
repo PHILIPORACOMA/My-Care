@@ -1,7 +1,7 @@
 import type { SymptomMatch } from "@mycare/lexicon-matcher";
 import type { ClarificationQuestion, LanguageCode } from "@mycare/ruleset";
 import type { TriageResult } from "@mycare/triage-engine";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceApi, OfflineError } from "./api";
 import { bundledBarangays, resolveBarangay } from "./barangays";
 import { translatorFor } from "./i18n";
@@ -11,7 +11,7 @@ import { ProfileScreen } from "./screens/Profile";
 import { ClarifyScreen, InputScreen, ProcessingScreen } from "./screens/Check";
 import { HomeScreen } from "./screens/Home";
 import { UpdateNotice } from "./screens/UpdateNotice";
-import { ResultScreen, TipsScreen } from "./screens/Result";
+import { ResultScreen, TipsScreen, type PossibleIllnessState } from "./screens/Result";
 import { SettingsScreen } from "./screens/Settings";
 import { StorageErrorScreen } from "./screens/StorageError";
 import {
@@ -44,6 +44,7 @@ import {
   localizedQuestion,
   matchSymptoms,
   questionsFor,
+  resolveCodes,
   runTriage,
   symptomLabel,
   tipsFor,
@@ -106,6 +107,8 @@ export function App() {
   // True while the barangay screen was opened from Settings, not onboarding.
   const [changingBarangay, setChangingBarangay] = useState(false);
   const [check, setCheck] = useState<Check>(emptyCheck);
+  const [possibleIllness, setPossibleIllness] = useState<PossibleIllnessState>();
+  const illnessRequestId = useRef(0);
   const [sync, setSync] = useState<SyncState>({ pending: 0, syncing: false });
   const [updates, setUpdates] = useState<UpdateState>({ appReady: false, rulesUpdated: false });
   useEffect(() => onUpdateState(setUpdates), []);
@@ -320,6 +323,29 @@ export function App() {
     setCheck((c) => ({ ...c, result }));
     setScreen("result");
 
+    if (demoReports) {
+      const requestId = ++illnessRequestId.current;
+      const { present, negated } = resolveCodes(input);
+      if (present.length === 0) {
+        setPossibleIllness({ status: "insufficient" });
+      } else if (!prefs.device?.token) {
+        setPossibleIllness({ status: "unavailable" });
+      } else {
+        setPossibleIllness({ status: "loading" });
+        const answers = Object.entries(input.answers).map(([questionKey, answer]) => ({ questionKey, answer }));
+        void deviceApi.possibleIllness(prefs.device.token, present, negated, answers)
+          .then(({ suggestions }) => {
+            if (illnessRequestId.current !== requestId) return;
+            setPossibleIllness(suggestions.length > 0
+              ? { status: "ready", labels: suggestions.map((suggestion) => suggestion.label) }
+              : { status: "insufficient" });
+          })
+          .catch(() => {
+            if (illnessRequestId.current === requestId) setPossibleIllness({ status: "unavailable" });
+          });
+      }
+    }
+
     // The server does not know demo mode's invented content (./demo).
     if (demo?.isDemoOnly(codes, Object.keys(input.answers))) return;
     const patientNumber = demoReports ? await ensurePatientNumber() : undefined;
@@ -340,6 +366,8 @@ export function App() {
   }
 
   function newCheck() {
+    illnessRequestId.current += 1;
+    setPossibleIllness(undefined);
     setCheck(emptyCheck());
     setScreen("home");
   }
@@ -521,6 +549,7 @@ export function App() {
           language={language}
           onLanguage={changeLanguage}
           result={check.result}
+          possibleIllness={demoReports ? possibleIllness : undefined}
           unrecognised={codes.length === 0}
           chips={bundle ? codes.map((code) => symptomLabel(bundle, code, language)) : codes}
           facilities={prefs.facilities ?? []}
