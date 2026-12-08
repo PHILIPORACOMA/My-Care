@@ -136,6 +136,12 @@ const en = {
   adviceEmergency:
     "Your symptoms may be serious. Go to a hospital immediately or call your barangay emergency hotline.",
   longDisclaimer: "This is not a diagnosis. Consult a doctor for recurring or worrying symptoms.",
+  possibleIllnessTitle: "Possible illness (AI demo)",
+  possibleIllnessWarning:
+    "These AI suggestions are based on symptoms the app recognised. They are not a diagnosis. A health worker must confirm them. Follow the care advice above.",
+  possibleIllnessLoading: "Checking possible illnesses…",
+  possibleIllnessUnavailable: "The local AI is unavailable. Follow the care advice above.",
+  possibleIllnessInsufficient: "Not enough coded information for a possible illness suggestion. Follow the care advice above.",
   viewHealthTips: "View health tips",
   checkAgain: "Check again",
   callForHelp: "Call for help",
@@ -296,6 +302,12 @@ const tl: Dictionary = {
   adviceEmergency:
     "Maaaring malubha ang iyong mga sintomas. Pumunta agad sa ospital o tumawag sa emergency hotline ng inyong barangay.",
   longDisclaimer: "Hindi ito diagnosis. Kumonsulta sa doktor kung paulit-ulit o nakababahala ang sintomas.",
+  possibleIllnessTitle: "Posibleng sakit (AI demo)",
+  possibleIllnessWarning:
+    "Ang mga mungkahing ito ng AI ay batay sa mga sintomas na nakilala ng app. Hindi ito diagnosis. Kailangang kumpirmahin ito ng health worker. Sundin ang payo sa itaas.",
+  possibleIllnessLoading: "Sinusuri ang mga posibleng sakit…",
+  possibleIllnessUnavailable: "Hindi magamit ang lokal na AI. Sundin ang payo sa itaas.",
+  possibleIllnessInsufficient: "Kulang ang impormasyong nakilala ng app para magmungkahi ng posibleng sakit. Sundin ang payo sa itaas.",
   viewHealthTips: "Tingnan ang mga payo sa kalusugan",
   checkAgain: "Suriin muli",
   callForHelp: "Tumawag para sa tulong",
@@ -453,6 +465,12 @@ const ceb: Dictionary = {
   adviceEmergency:
     "Ang imong mga sintomas mahimong grabe. Adto dayon sa ospital o tawagi ang emergency hotline sa inyong barangay.",
   longDisclaimer: "Dili kini diagnosis. Pagkonsulta sa doktor kung magbalik-balik o makahasol ang sintomas.",
+  possibleIllnessTitle: "Posibleng sakit (AI demo)",
+  possibleIllnessWarning:
+    "Kini nga mga sugyot sa AI base sa mga sintomas nga nailhan sa app. Dili kini diagnosis. Kinahanglang kumpirmahon kini sa health worker. Sunda ang giya sa taas.",
+  possibleIllnessLoading: "Gisusi ang posibleng mga sakit…",
+  possibleIllnessUnavailable: "Dili magamit ang lokal nga AI. Sunda ang giya sa taas.",
+  possibleIllnessInsufficient: "Kulang ang impormasyon nga nailhan sa app aron mosugyot og posibleng sakit. Sunda ang giya sa taas.",
   viewHealthTips: "Tan-awa ang mga tambag sa panglawas",
   checkAgain: "Susiha pag-usab",
   callForHelp: "Tawag para sa tabang",

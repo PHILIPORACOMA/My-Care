@@ -69,12 +69,21 @@ final class DemoConditionSuggestions
     /** @return array<string, list<string>> Label to supporting positive codes. */
     public static function evidenceForSession(TriageSession $session): array
     {
+        return self::evidenceForCodes($session->symptoms
+            ->reject(fn ($symptom) => $symptom->negated)
+            ->map(fn ($symptom) => $symptom->symptomCode?->code)
+            ->filter()
+            ->values()
+            ->all());
+    }
+
+    /** @param list<string> $codes
+     *  @return array<string, list<string>> Label to supporting positive codes.
+     */
+    public static function evidenceForCodes(array $codes): array
+    {
         $suggestions = [];
-        foreach ($session->symptoms as $symptom) {
-            if ($symptom->negated) {
-                continue;
-            }
-            $code = $symptom->symptomCode?->code;
+        foreach (array_unique($codes) as $code) {
             foreach (self::BY_SYMPTOM[$code] ?? [] as $label) {
                 $suggestions[$label][] = $code;
             }

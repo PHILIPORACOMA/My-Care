@@ -166,8 +166,10 @@ City Health Office · **S** whoever runs the server.
 - [ ] Amend scope, Data Dictionary, privacy model, and Figures 31, 34, and 37 before enabling
       persistent numeric IDs, demographics, or possible-condition reports in
       production (ADR-0009). Review demo labels and translations clinically.
-- [ ] If retaining the temporary local GenAI trial, amend the manuscript and
-      obtain clinical validation and privacy review first (ADR-0010).
+- [ ] If retaining the temporary local GenAI trial, amend Figures 25–27 and
+      the patient-facing scope, offline behavior, privacy and limitations.
+      Obtain clinical validation, privacy review, and reviewed condition
+      labels and Tagalog/Cebuano wording first (ADR-0010).
 - [ ] Table 19: add `created_at` in the .docx (approved amendment).
 - [ ] Data Dictionary intro: say session records sync, not only aggregates.
 - [ ] Figure 22's screenshot no longer matches the redesigned input screen

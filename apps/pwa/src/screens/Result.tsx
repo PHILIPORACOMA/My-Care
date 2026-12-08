@@ -27,6 +27,12 @@ const MARK: Record<Tier, IconName> = { home: "home", rhu: "clinic", emergency: "
  */
 const NATIONAL_EMERGENCY = "911";
 
+export type PossibleIllnessState =
+  | { status: "loading" }
+  | { status: "ready"; labels: string[] }
+  | { status: "insufficient" }
+  | { status: "unavailable" };
+
 function emergencyNumber(facilities: Facility[], barangayId: number | null): string {
   const withNumber = facilities.filter((f) => f.contactNumber);
   // No confirmed barangay yet means no local match: fall through to the
@@ -61,6 +67,8 @@ export function ResultScreen(props: {
   barangayId: number | null;
   /** Nothing the patient typed was recognised, so this is the RHU fail-safe. */
   unrecognised?: boolean;
+  /** Present only in the local demo build; never changes the triage result. */
+  possibleIllness?: PossibleIllnessState;
   /** Absent when no tip applies, so the button never leads to an empty page. */
   onTips?: () => void;
   onAgain: () => void;
@@ -126,6 +134,20 @@ export function ResultScreen(props: {
             </p>
           )}
         </div>
+        {props.possibleIllness && (
+          <section className="possible-illness" aria-label={props.t("possibleIllnessTitle")}>
+            <h2>{props.t("possibleIllnessTitle")}</h2>
+            <p>{props.t("possibleIllnessWarning")}</p>
+            {props.possibleIllness.status === "loading" && <p role="status">{props.t("possibleIllnessLoading")}</p>}
+            {props.possibleIllness.status === "unavailable" && <p>{props.t("possibleIllnessUnavailable")}</p>}
+            {props.possibleIllness.status === "insufficient" && <p>{props.t("possibleIllnessInsufficient")}</p>}
+            {props.possibleIllness.status === "ready" && (
+              <ul>
+                {props.possibleIllness.labels.map((label) => <li key={label}>{label}</li>)}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

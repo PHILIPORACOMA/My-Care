@@ -23,6 +23,9 @@ demo before the manuscript amendment, not a clinical deployment.
 - Staff-only case suggestions are simple, unreviewed associations from positive
   symptom codes. They neither diagnose nor affect the triage engine's tier.
   They have no confidence score. Missing associations yield no suggestion.
+- The temporary local Qwen trial also shows up to three catalog labels on the
+  demo patient result after the tier. This is a separate online-only request,
+  with a diagnosis warning and no effect on triage (ADR-0010).
 - The case view and demographic report require `MYCARE_DEMO_REPORTS=true`.
   Production refuses them even when that flag is set. RHU accounts remain
   barangay scoped; super-admins can use the portal too.

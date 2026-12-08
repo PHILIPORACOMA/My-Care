@@ -11,7 +11,24 @@ final class LocalConditionAdvisor
     /** @return list<array{label: string, evidenceCodes: list<string>}> */
     public function suggest(TriageSession $session): array
     {
-        $evidence = DemoConditionSuggestions::evidenceForSession($session);
+        return $this->suggestForCodes(
+            $session->symptoms->reject(fn ($s) => $s->negated)->map(fn ($s) => $s->symptomCode?->code)->filter()->values()->all(),
+            $session->symptoms->filter(fn ($s) => $s->negated)->map(fn ($s) => $s->symptomCode?->code)->filter()->values()->all(),
+            $session->clarificationAnswers->map(fn ($a) => [
+                'questionKey' => $a->question?->question_key,
+                'answer' => $a->answer,
+            ])->values()->all(),
+        );
+    }
+
+    /** @param list<string> $positiveCodes
+     *  @param list<string> $negatedCodes
+     *  @param list<array{questionKey: string, answer: string}> $answers
+     *  @return list<array{label: string, evidenceCodes: list<string>}>
+     */
+    public function suggestForCodes(array $positiveCodes, array $negatedCodes = [], array $answers = []): array
+    {
+        $evidence = DemoConditionSuggestions::evidenceForCodes($positiveCodes);
         if ($evidence === []) {
             return [];
         }
@@ -21,12 +38,9 @@ final class LocalConditionAdvisor
         abort_if(str_ends_with($model, ':cloud'), 503, 'Cloud models are disabled for this local trial.');
 
         $input = [
-            'positiveSymptomCodes' => $session->symptoms->reject(fn ($s) => $s->negated)->map(fn ($s) => $s->symptomCode?->code)->filter()->values()->all(),
-            'negatedSymptomCodes' => $session->symptoms->filter(fn ($s) => $s->negated)->map(fn ($s) => $s->symptomCode?->code)->filter()->values()->all(),
-            'clarificationAnswers' => $session->clarificationAnswers->map(fn ($a) => [
-                'questionKey' => $a->question?->question_key,
-                'answer' => $a->answer,
-            ])->values()->all(),
+            'positiveSymptomCodes' => array_values(array_unique($positiveCodes)),
+            'negatedSymptomCodes' => array_values(array_unique($negatedCodes)),
+            'clarificationAnswers' => $answers,
             'allowedLabels' => array_keys($evidence),
         ];
         $prompt = 'Select up to three possible-condition labels supported by the positive symptom codes. '
@@ -45,7 +59,7 @@ final class LocalConditionAdvisor
         try {
             $response = Http::timeout(120)->post('http://127.0.0.1:11434/api/generate', [
                 'model' => $model,
-                'system' => 'You are a constrained JSON classifier for an unvalidated staff-only demo. Reply only with the requested JSON object. Never repeat the input, diagnose, prescribe, or assign urgency.',
+                'system' => 'You are a constrained JSON selector for an unvalidated health demo. Reply only with the requested JSON object. Never repeat the input, diagnose, prescribe, or assign urgency.',
                 'prompt' => $prompt,
                 'stream' => false,
                 'format' => $schema,

@@ -750,6 +750,30 @@ button.pill {
   color: var(--ink-faint);
 }
 
+.possible-illness {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--ground);
+  padding: var(--s-4);
+  line-height: 1.45;
+}
+
+.possible-illness h2 {
+  font-size: var(--fs-body);
+  margin: 0 0 var(--s-2);
+}
+
+.possible-illness p {
+  font-size: var(--fs-small);
+  margin: 0 0 var(--s-3);
+}
+
+.possible-illness ul {
+  margin: 0;
+  padding-left: var(--s-5);
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------------ tips */
 
 .tip {

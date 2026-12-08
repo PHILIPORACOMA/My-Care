@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Console\SymptomCodeController;
 use App\Http\Controllers\Api\V1\Console\SystemHealthController;
 use App\Http\Controllers\Api\V1\Console\UserController;
 use App\Http\Controllers\Api\V1\CurrentDeviceController;
+use App\Http\Controllers\Api\V1\DevicePossibleIllnessController;
 use App\Http\Controllers\Api\V1\DeviceRegistrationController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
 use App\Http\Controllers\Api\V1\RulesetController;
@@ -162,6 +163,11 @@ Route::prefix('v1')->group(function (): void {
     | Devices — DEVICE.api_token.
     */
     Route::middleware('device')->group(function (): void {
+        // Demo only: coded symptoms to loopback Qwen, no stored result or PII.
+        Route::post('/demo/possible-illness', DevicePossibleIllnessController::class)
+            ->middleware('throttle:demo-illness')
+            ->name('api.v1.demo.possible-illness');
+
         // Figure 27's "Call for help": FACILITY (Table 20) contact numbers.
         Route::get('/facilities', [ReferenceDataController::class, 'facilities'])
             ->name('api.v1.facilities.index');
