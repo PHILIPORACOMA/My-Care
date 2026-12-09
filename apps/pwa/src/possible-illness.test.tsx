@@ -70,18 +70,19 @@ async function completeCheck() {
 it("shows Qwen's constrained possible illness after the triage advice without sending raw words or ID", async () => {
   await completeCheck();
 
-  const section = await screen.findByRole("region", { name: "Possible illness (AI demo)" });
+  const section = await screen.findByRole("region", { name: "Possible condition" });
   expect(await within(section).findByText("Urinary tract infection")).toBeInTheDocument();
   expect(within(section).getByText(/They are not a diagnosis/)).toBeInTheDocument();
+  expect(within(section).getByText(/Some labels describe a symptom or injury/)).toBeInTheDocument();
   await waitFor(() => expect(modelRequest).toBeDefined());
   expect(modelRequest).toMatchObject({ positiveSymptomCodes: ["painful_urination"] });
   expect(JSON.stringify(modelRequest)).not.toMatch(/fixture burning|1234567890123456|rhu/);
 });
 
-it("keeps the RHU result visible when the local model cannot be reached", async () => {
+it("keeps the RHU result visible when suggestions cannot be generated", async () => {
   modelUnavailable = true;
   await completeCheck();
 
-  expect(await screen.findByText("The local AI is unavailable. Follow the care advice above.")).toBeInTheDocument();
+  expect(await screen.findByText("Suggestions are unavailable. Follow the care advice above.")).toBeInTheDocument();
   expect(screen.getByText("Go to the nearest Rural Health Unit.")).toBeInTheDocument();
 });

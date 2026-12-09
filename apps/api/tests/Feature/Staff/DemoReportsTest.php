@@ -46,13 +46,33 @@ it('uses the expanded demo catalog only for supported positive codes', function 
         'headache_mild_moderate' => ['Tension headache', 'Migraine'],
         'cough_persistent' => ['Pulmonary tuberculosis'],
         'vaginal_discharge_itching' => ['Vaginal yeast infection', 'Bacterial vaginosis'],
-        'chest_pain_unspecified' => [],
+        'chest_pain_unspecified' => ['Chest pain, cause unclear'],
     ];
     $day = DateRange::today()->subDay()->setTime(9, 0)->utc()->toIso8601String();
     foreach ($examples as $code => $expected) {
         SymptomCode::firstOrCreate(['code' => $code], ['display_name' => $code, 'needs_clarification' => false]);
         $session = $this->storedSession($this->version, $this->first, $day, [$code]);
         expect(DemoConditionSuggestions::forSession($session->load('symptoms.symptomCode')))->toBe($expected);
+    }
+});
+
+it('covers every symptom code in the 50-code draft bundle', function () {
+    $codes = [
+        'fever_mild', 'cold_cough_no_sob', 'headache_mild_moderate', 'minor_wound_no_infection', 'diarrhea_mild_no_dehydration',
+        'muscle_pain_post_exertion', 'fever_persistent', 'cough_persistent', 'diarrhea_mild_dehydration', 'elevated_bp_mild_stable',
+        'wound_early_infection', 'spotting_first_trimester_mild', 'animal_bite_stable', 'excessive_thirst_urination', 'difficulty_breathing',
+        'chest_pain_severe_radiating', 'stroke_signs', 'abdominal_pain_severe_rigidity', 'vaginal_bleeding_heavy_pregnancy', 'seizure_loss_of_consciousness',
+        'allergic_reaction_severe', 'bleeding_severe_uncontrolled', 'fever_high_stiff_neck_altered_consciousness', 'abdominal_pain_ordinary', 'nausea_vomiting',
+        'heartburn_acid_reflux', 'constipation', 'blood_in_stool', 'sore_throat', 'runny_blocked_nose',
+        'ear_pain_discharge', 'toothache_swollen_gums', 'red_itchy_eyes', 'skin_rash_itching', 'boil_abscess',
+        'burns', 'sprain_joint_injury', 'back_pain', 'joint_pain_swelling', 'painful_urination',
+        'dizziness_fainting', 'palpitations', 'numbness_tingling', 'swollen_feet_legs', 'tiredness_weakness',
+        'fever_with_rash_or_bleeding', 'insect_sting', 'snake_bite', 'vaginal_discharge_itching', 'chest_pain_unspecified',
+    ];
+
+    expect($codes)->toHaveCount(50);
+    foreach ($codes as $code) {
+        $this->assertNotEmpty(DemoConditionSuggestions::evidenceForCodes([$code]), $code);
     }
 });
 
@@ -133,7 +153,7 @@ it('asks only the loopback model for allowed staff suggestions', function () {
     $this->postJson("/api/v1/staff/demo-cases/{$other->id}/local-suggestions")->assertNotFound();
 });
 
-it('rejects invented labels from the local model', function () {
+it('rejects invented labels from Qwen', function () {
     config()->set('mycare.local_ai_model', 'local-demo-model');
     Illuminate\Support\Facades\Http::fake([
         'http://127.0.0.1:11434/api/generate' => Illuminate\Support\Facades\Http::response(['response' => '{"labels":["Invented illness"]}']),

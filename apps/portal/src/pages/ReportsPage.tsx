@@ -146,8 +146,8 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
     try {
       const generated = await api.staff.localSuggestions(row.sessionId);
       if (requestId.current === currentRequest) setResult(generated);
-    } catch (cause) {
-      if (requestId.current === currentRequest) setError(cause instanceof Error ? cause.message : "Local model request failed.");
+    } catch {
+      if (requestId.current === currentRequest) setError("Could not generate suggestions. Try again.");
     } finally {
       if (requestId.current === currentRequest) setBusy(undefined);
     }
@@ -176,7 +176,7 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
               { key: "age", header: "Age range", render: (row) => row.ageBand ?? "Not stated" },
               { key: "gender", header: "Gender", render: (row) => row.gender ?? "Not stated" },
               { key: "economic", header: "Economic group", render: (row) => row.economicGroup ?? "Not stated" },
-              { key: "local", header: "Local GenAI trial", render: (row) => {
+              { key: "local", header: "Suggestions", render: (row) => {
                 return (
                   <Button size="sm" variant="secondary" busy={busy === row.sessionId} onClick={() => void generate(row)}>
                     Generate suggestions
@@ -195,11 +195,11 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
         footer={<Button variant="secondary" onClick={closeDialog}>Close</Button>}
       >
         <p>Reference associations: {selectedCase?.possibleConditions.join(", ") || "No demo association"}</p>
-        {busy === selectedCase?.sessionId && <p>Generating local suggestions…</p>}
+        {busy === selectedCase?.sessionId && <p>Generating suggestions…</p>}
         {error && <Banner tone="danger">{error}</Banner>}
         {result && (
           <>
-            <h3>Local model suggestions</h3>
+            <h3>Suggested conditions</h3>
             {result.suggestions.length === 0 ? (
               <p>Insufficient coded information.</p>
             ) : (
@@ -209,7 +209,7 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
                 ))}
               </ul>
             )}
-            <p className="mc-small">Unvalidated local-model output. Staff review only.</p>
+            <p className="mc-small">Unvalidated suggestions. Staff review only. Not a diagnosis.</p>
           </>
         )}
       </Dialog>

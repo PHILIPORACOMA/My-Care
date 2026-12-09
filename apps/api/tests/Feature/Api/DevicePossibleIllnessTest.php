@@ -66,3 +66,9 @@ it('rejects a condition invented by Qwen', function () {
     $this->withHeaders($this->asDevice($this->device))
         ->postJson('/api/v1/demo/possible-illness', $this->payload)->assertStatus(502);
 });
+
+it('rejects an empty model selection when the coded symptom has a catalog label', function () {
+    Http::fake(['http://127.0.0.1:11434/api/generate' => Http::response(['response' => '{"labels":[]}'])]);
+    $this->withHeaders($this->asDevice($this->device))
+        ->postJson('/api/v1/demo/possible-illness', $this->payload)->assertStatus(502);
+});

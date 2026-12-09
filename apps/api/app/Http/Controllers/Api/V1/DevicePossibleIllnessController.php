@@ -35,7 +35,7 @@ final class DevicePossibleIllnessController extends Controller
 
         return response()->json([
             'suggestions' => $advisor->suggestForCodes($positive, $negated, $data['clarificationAnswers'] ?? []),
-            'note' => 'Unvalidated local-model output. Not a diagnosis or a reason to delay care.',
+            'note' => 'Unvalidated suggestions. Not a diagnosis or a reason to delay care.',
         ]);
     }
 }

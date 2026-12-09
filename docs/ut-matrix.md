@@ -43,7 +43,7 @@ do not let this drift from the code.
   suppressed values (UT-016, UT-017, UT-020). `apps/portal/src/portal.test.tsx`
   checks the portal's masked demographic display.
 
-- **2026-12-08 temporary local model trial:** `DemoReportsTest.php` checks
+- **2026-12-08 temporary Qwen trial:** `DemoReportsTest.php` checks
   loopback-only requests, RHU scope, exclusion of the numeric patient label,
   and rejection of invented condition labels. `apps/portal/src/portal.test.tsx`
   checks that staff must request a suggestion before it appears. These test
@@ -62,6 +62,13 @@ do not let this drift from the code.
   `apps/api/tests/Feature/Api/DevicePossibleIllnessTest.php` checks the device
   gate, local-demo restriction, catalog-only labels, and rejected extra
   identity fields. These tests do not establish clinical accuracy.
+
+- **2026-12-09 demo catalog coverage (UT-006):**
+  `apps/api/tests/Feature/Staff/DemoReportsTest.php` checks that each of the
+  draft bundle's 50 symptom codes has a condition, presentation, or
+  cause-unclear demo label. `DevicePossibleIllnessTest.php` rejects an empty
+  Qwen selection when the code has a catalog label. These tests establish
+  coverage and response containment, not clinical validity.
 
 - UT-005 and UT-009 are the two test cases whose *engine* behavior is
   buildable in Phase 2, since `packages/triage-engine` only needs a
