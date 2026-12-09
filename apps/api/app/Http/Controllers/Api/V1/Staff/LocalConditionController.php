@@ -21,7 +21,7 @@ final class LocalConditionController extends Controller
 
         return response()->json([
             'suggestions' => $advisor->suggest($case),
-            'note' => 'Unvalidated local-model suggestions for staff review only. Not a diagnosis.',
+            'note' => 'Unvalidated suggestions for staff review only. Not a diagnosis.',
         ]);
     }
 }

@@ -1,4 +1,4 @@
-# ADR-0010: Temporary local GenAI condition trial
+# ADR-0010: Temporary Qwen condition trial
 
 Status: temporary demonstration; retain only if the user accepts the trial.
 
@@ -15,15 +15,17 @@ displayed the deterministic tier. Its device-authenticated endpoint accepts
 only positive and negated symptom codes and fixed clarification answers. The
 PWA does not send raw symptom text, patient number, demographics, or the tier
 to Qwen. The endpoint returns at most three catalog labels without storing
-them. The result screen calls them "Possible illness (AI demo)" and warns that
+them. The result screen calls them "Possible condition" and warns that
 they are not a diagnosis and a health worker must confirm. If the phone is
 offline, the model is unavailable, or no label fits, the care tier and advice
 remain visible. The model runs on the API host, not on the low-end phone.
 
 This is an interface trial, not a validated illness predictor. The local
 `qwen3:4b` general model is not clinically validated; it only tests the
-request path and user interface. The server uses a JSON schema limiting the
-model to existing demo labels and rejects any other output. There is no
+request path and user interface. The server uses a JSON schema requiring one
+to three existing demo labels when a mapped positive code is present and
+rejects any other output. Broad symptoms and injuries use cause-unclear or
+presentation labels. There is no
 confidence score, calibrated probability, diagnosis, or prescription.
 
 The original staff endpoint is staff-authenticated and barangay-scoped. The

@@ -115,7 +115,7 @@ describe("portal", () => {
     expect(screen.getAllByTitle(/Fewer than 5/).length).toBeGreaterThan(0);
   });
 
-  it("shows local model suggestions only after staff requests them", async () => {
+  it("shows suggestions only after staff requests them", async () => {
     api.staff.reports.mockResolvedValue({ types: [{ key: "demo_demographics", label: "Demographics (demo only)" }], reports: [] });
     api.staff.demoCases.mockResolvedValue([{ sessionId: 9, patientNumber: "1234567890123456", completedAt: "2026-12-08T00:00:00Z", barangay: "Valladolid", ageBand: null, gender: null, economicGroup: null, possibleConditions: ["Urinary tract infection"] }]);
     api.staff.localSuggestions.mockResolvedValue({ suggestions: [{ label: "Urinary tract infection", evidenceCodes: ["painful_urination"] }], note: "Staff review only" });
@@ -126,7 +126,10 @@ describe("portal", () => {
     fireEvent.click(button);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Reference associations: Urinary tract infection/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Suggested conditions" })).toBeInTheDocument();
     expect(await within(dialog).findByText(/Urinary tract infection \(painful_urination\)/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Unvalidated suggestions.*Not a diagnosis/)).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/\blocal\b/i);
     expect(screen.queryByRole("columnheader", { name: "Possible conditions" })).toBeNull();
     expect(api.staff.localSuggestions).toHaveBeenCalledWith(9);
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));

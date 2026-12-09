@@ -2904,9 +2904,9 @@ unless local demo reporting is enabled. The report's existing "Not stated" row
 is unchanged; its treatment remains a later decision. Dashboard figures and
 privacy text in the manuscript still need amendment.
 
-### 9ay - Temporary local GenAI staff trial (2026-12-08)
+### 9ay - Temporary Qwen staff trial (2026-12-08)
 
-At the user's request, the staff case panel gained an on-demand local model
+At the user's request, the staff case panel gained an on-demand Qwen
 button. It sends coded symptoms and allowed demo labels to loopback Ollama,
 then rejects invented labels. Output is not stored or shown to patients. This
 is a reversible interface trial, not clinical validation. See ADR-0010;
@@ -2917,9 +2917,9 @@ remove the trial after the user tests it and requests the rollback.
 The unreviewed demo catalog now has source-linked associations for 34 of the
 draft ruleset's 50 symptom codes (ADR-0009). The other 16 stay unmapped when a
 code alone does not support a useful illness label or only describes an injury.
-The staff report row opens a dialog for reference associations, local-model
+The staff report row opens a dialog for reference associations, suggestion
 loading, output, and errors; the table no longer prints condition strings.
-The local model still returns at most three catalog labels and has no effect on
+Qwen still returns at most three catalog labels and has no effect on
 triage. Clinical review and the manuscript/privacy amendment remain owed.
 
 ### 9ba - Demo patient possible illness after triage (2026-12-08)
@@ -2938,3 +2938,15 @@ patient result, offline, limitations, and privacy descriptions. The labels
 are English; Tagalog/Cebuano UI text is a draft. Clinical and language review
 remain owed. The full amendment list is in
 `docs/MANUSCRIPT-AMENDMENT-TRACKER.md` (ADR-0009, ADR-0010).
+
+### 9bb - Demo catalog covers all draft symptoms (2026-12-09)
+
+The local possible-condition catalog now maps all 50 draft symptom codes,
+including the 16 previously uncovered ones. Nonspecific symptoms use
+"cause unclear" labels; injuries and events use presentation labels rather
+than an invented disease. The patient heading is "Possible condition" in all
+three UI languages. Qwen must return one to three catalog labels when a code
+has a mapping; its output remains separate from the deterministic triage tier.
+MedlinePlus links and the 16 new mappings are in ADR-0009. No percentage or
+diagnostic accuracy claim was added. This is local demo content; the
+manuscript tracker records the wording and coverage change.

@@ -4,13 +4,13 @@ Status: working checklist for Philipo; no manuscript text has been edited here.
 The oral-defense minutes request possible illness suggestions and demographic
 reports. The implementation below is a local demonstration, not a clinically
 validated release. Use the actual system behavior when revising the manuscript.
-Sources inside the project: ADR-0009, ADR-0010, BUILD-LOG 9aw–9ba.
+Sources inside the project: ADR-0009, ADR-0010, BUILD-LOG 9aw–9bb.
 
 ## Patient app, scope, and figures
 
 - [ ] Revise Figures 25–27 and their text. After the deterministic Home/RHU/
       Emergency result and advice, `dev:demo` may show up to three **Possible
-      illness (AI demo)** labels. The warning says these are not a diagnosis,
+      condition** labels. The warning says these are not a diagnosis,
       a health worker must confirm, and the patient should follow the care
       advice above. No percentage or final diagnosis is displayed.
 - [ ] Explain the two paths: the ruleset alone assigns the triage tier on the
@@ -61,9 +61,10 @@ Sources inside the project: ADR-0009, ADR-0010, BUILD-LOG 9aw–9ba.
       are masked through the shared suppression rule.
 - [ ] Describe the recent scoped case view and the possible-condition report:
       staff can request a local Qwen suggestion in a modal; associations come
-      from a demo catalog covering 34 of 50 draft symptom codes. Up to three
-      labels are selected from that catalog. Other codes have no condition
-      label. The report exports CSV or a bar-chart PDF with suppressed counts.
+      from a demo catalog covering all 50 draft symptom codes. Up to three
+      labels are selected from that catalog. Nonspecific codes use a
+      cause-unclear or presentation label, not an inferred disease. The report
+      exports CSV or a bar-chart PDF with suppressed counts.
 - [ ] Keep the **Not stated/unassigned** demographic row as current behavior.
       Its final treatment is a pending decision; do not describe it as fixed.
 
@@ -76,7 +77,7 @@ Sources inside the project: ADR-0009, ADR-0010, BUILD-LOG 9aw–9ba.
 - [ ] Add a clinician-reviewed condition catalog and a labeled-case evaluation
       plan before making any accuracy claim. Review false reassurance, missed
       conditions, language quality, and patient comprehension of the warning.
-- [ ] Decide whether to retain or revert the local model after the demo, and
+- [ ] Decide whether to retain or revert the Qwen trial after the demo, and
       record the hosting, offline fallback, privacy, and retention decisions
       before any deployment. Until then, label all screenshots and findings
       as a demonstration.

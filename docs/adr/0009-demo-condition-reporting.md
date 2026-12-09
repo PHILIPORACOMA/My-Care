@@ -39,13 +39,14 @@ demo before the manuscript amendment, not a clinical deployment.
 These sources list symptom associations. They do not validate this mapping or
 establish a diagnosis for any individual.
 
-The local demo catalog covers 34 of the draft ruleset's 50 symptom codes. The
-remaining codes are too nonspecific for a useful condition label from the code
-alone, or describe an event/injury rather than an illness. A missing label means
-"insufficient coded information," not that the patient has no illness. The
-temporary local model may select at most three labels from this catalog; it
-does not calculate a probability. All additions below still need clinical
-review and manuscript amendment before deployment.
+The local demo catalog covers all 50 draft symptom codes. For nonspecific
+symptoms and injuries, its labels describe the presentation or state that the
+cause is unclear; these do not infer a disease. Unknown future codes still
+yield "insufficient coded information," not that the patient has no illness.
+The temporary on-host Qwen service selects one to three labels from this catalog when
+there is a mapped positive code. It does not calculate a probability. These
+associations are unvalidated demo content; clinical review and manuscript
+amendment are required before deployment.
 
 | Symptom code | Possible conditions | Source |
 |---|---|---|
@@ -83,6 +84,29 @@ review and manuscript amendment before deployment.
 | `stroke_signs` | Stroke | https://www.cdc.gov/stroke/signs-symptoms/ |
 | `chest_pain_severe_radiating` | Angina; heart attack | https://medlineplus.gov/ency/article/003079.htm |
 | `vaginal_discharge_itching` | Vaginal yeast infection; bacterial vaginosis | https://medlineplus.gov/ency/article/003158.htm |
+
+The remaining 16 codes use the following cautious labels. "Cause unclear"
+means the code alone cannot identify a disease. Injury and event labels name
+the presentation, not a complication or a predicted diagnosis.
+
+| Symptom code | Demo label | Source |
+|---|---|---|
+| `fever_mild` | Fever, cause unclear | https://medlineplus.gov/fever.html |
+| `minor_wound_no_infection` | Minor cut or abrasion | https://medlineplus.gov/ency/article/000043.htm |
+| `fever_persistent` | Persistent fever, cause unclear | https://medlineplus.gov/fever.html |
+| `elevated_bp_mild_stable` | Elevated blood pressure reading | https://medlineplus.gov/lab-tests/measuring-blood-pressure/ |
+| `spotting_first_trimester_mild` | Early pregnancy spotting, cause unclear | https://medlineplus.gov/ency/patientinstructions/000614.htm |
+| `animal_bite_stable` | Animal bite wound | https://medlineplus.gov/ency/patientinstructions/000734.htm |
+| `vaginal_bleeding_heavy_pregnancy` | Heavy bleeding in pregnancy, cause unclear | https://medlineplus.gov/ency/patientinstructions/000614.htm |
+| `seizure_loss_of_consciousness` | Seizure or loss of consciousness, cause unclear | https://medlineplus.gov/seizures.html ; https://medlineplus.gov/ency/article/000022.htm |
+| `bleeding_severe_uncontrolled` | Severe bleeding from injury | https://medlineplus.gov/ency/article/000045.htm |
+| `abdominal_pain_ordinary` | Abdominal pain, cause unclear | https://medlineplus.gov/ency/article/003120.htm |
+| `constipation` | Constipation | https://medlineplus.gov/constipation.html |
+| `blood_in_stool` | Gastrointestinal bleeding | https://medlineplus.gov/ency/article/003133.htm |
+| `burns` | Burn injury | https://medlineplus.gov/ency/article/000030.htm |
+| `sprain_joint_injury` | Joint sprain or injury | https://medlineplus.gov/ency/article/000041.htm |
+| `snake_bite` | Snakebite injury | https://medlineplus.gov/ency/article/000031.htm |
+| `chest_pain_unspecified` | Chest pain, cause unclear | https://medlineplus.gov/chestpain.html |
 
 ## Required before deployment
 
