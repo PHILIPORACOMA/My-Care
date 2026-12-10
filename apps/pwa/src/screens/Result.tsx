@@ -1,6 +1,8 @@
 import type { HealthTip, LanguageCode, Tier } from "@mycare/ruleset";
 import type { TriageResult } from "@mycare/triage-engine";
+import type { PossibleIllnessSuggestion } from "../api";
 import type { CopyKey, Translator } from "../i18n";
+import { emergencyNumber } from "../emergency";
 import type { Facility } from "../storage";
 import { Icon, type IconName } from "./Icon";
 import { LanguagePill, OfflineBadge } from "./parts";
@@ -19,35 +21,11 @@ const ADVICE: Record<Tier, CopyKey> = {
 
 const MARK: Record<Tier, IconName> = { home: "home", rhu: "clinic", emergency: "alert" };
 
-/**
- * The national emergency number, used only when no facility has been loaded.
- * Facility numbers come from the City Health Office's own list
- * (`mycare:facilities:import`); 911 is the documented fallback so the button
- * is never dead.
- */
-const NATIONAL_EMERGENCY = "911";
-
 export type PossibleIllnessState =
   | { status: "loading" }
-  | { status: "ready"; labels: string[] }
+  | { status: "ready"; suggestions: PossibleIllnessSuggestion[] }
   | { status: "insufficient" }
   | { status: "unavailable" };
-
-function emergencyNumber(facilities: Facility[], barangayId: number | null): string {
-  const withNumber = facilities.filter((f) => f.contactNumber);
-  // No confirmed barangay yet means no local match: fall through to the
-  // city-wide numbers, and to 911 - an emergency screen is never withheld.
-  const local = barangayId === null ? [] : withNumber.filter((f) => f.barangayId === barangayId);
-  const pick =
-    local.find((f) => f.type === "emergency_hotline") ??
-    withNumber.find((f) => f.type === "emergency_hotline") ??
-    local.find((f) => f.type === "rhu") ??
-    withNumber.find((f) => f.type === "rhu") ??
-    local[0] ??
-    withNumber[0];
-
-  return pick?.contactNumber ?? NATIONAL_EMERGENCY;
-}
 
 /**
  * Figures 25–27, the three result screens.
@@ -65,6 +43,8 @@ export function ResultScreen(props: {
   chips: string[];
   facilities: Facility[];
   barangayId: number | null;
+  /** The patient's own details from this phone (Profile.tsx), shown on a referral. */
+  patient?: { name?: string; age?: number; phone?: string; barangay?: string };
   /** Nothing the patient typed was recognised, so this is the RHU fail-safe. */
   unrecognised?: boolean;
   /** Present only in the local demo build; never changes the triage result. */
@@ -75,6 +55,7 @@ export function ResultScreen(props: {
 }) {
   const tier = props.result.tier;
   const number = emergencyNumber(props.facilities, props.barangayId);
+  const facility = tier === "home" ? undefined : nearestFacility(props.facilities, props.barangayId);
 
   return (
     <div className={`result result-${tier}`}>
@@ -83,35 +64,110 @@ export function ResultScreen(props: {
           <LanguagePill t={props.t} language={props.language} onChange={props.onLanguage} />
           <OfflineBadge t={props.t} />
         </div>
-        <div className="result-mark" aria-hidden="true">
-          <Icon name={MARK[tier]} size={38} />
-        </div>
-        <h1 className="result-verdict">{props.t(VERDICT[tier])}</h1>
-        {props.chips.length > 0 && (
-          <>
-            <span className="sr-only">{props.t("basedOn")}</span>
-            <div className="result-chips">
-              {props.chips.map((chip) => (
-                <span className="result-chip" key={chip}>
-                  {chip}
-                </span>
-              ))}
+        <div className="result-hero">
+          <p className="result-kicker">{props.t("yourResult")}</p>
+          <div className="result-mark" aria-hidden="true">
+            <Icon name={MARK[tier]} size={38} />
+          </div>
+          <h1 className="result-verdict">{props.t(VERDICT[tier])}</h1>
+
+          {/* Where this result sits on the three tiers, the same scale the home
+              page explains. */}
+          <ol className="result-scale" aria-label={props.t("urgencyLevel")}>
+            {SCALE.map((step) => (
+              <li
+                key={step.tier}
+                className={step.tier === tier ? "is-current" : undefined}
+                aria-current={step.tier === tier ? "step" : undefined}
+              >
+                <i aria-hidden="true" />
+                {props.t(step.label)}
+              </li>
+            ))}
+          </ol>
+
+          {props.chips.length > 0 && (
+            <div className="result-based">
+              <p className="result-based-label">{props.t("basedOn")}</p>
+              <div className="result-chips">
+                {props.chips.map((chip) => (
+                  <span className="result-chip" key={chip}>
+                    {chip}
+                  </span>
+                ))}
+              </div>
             </div>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="result-sheet">
-        <p className="result-advice">{props.t(ADVICE[tier])}</p>
+        <h2 className="result-sheet-title">{props.t("whatToDoNow")}</h2>
+        <section className="result-card result-advice-card">
+          <span className="result-card-icon" aria-hidden="true">
+            <Icon name={MARK[tier]} size={24} />
+          </span>
+          <div>
+            <p className="result-card-kicker">{props.t(TIER_LABEL[tier])}</p>
+            <p className="result-advice">{props.t(ADVICE[tier])}</p>
+          </div>
+        </section>
         {props.unrecognised && <p className="banner banner-warn">{props.t("failSafeUnrecognised")}</p>}
 
-        {tier !== "home" && <p className="referral">{props.t("showToHealthWorker")}</p>}
+        {tier !== "home" && (
+          <p className="referral">
+            <Icon name="clinic" size={20} />
+            {props.t("showToHealthWorker")}
+          </p>
+        )}
 
-        <p className="disclaimer disclaimer-flush">
-          {props.t("longDisclaimer")}
-        </p>
+        {tier !== "home" && (props.patient?.name || props.patient?.phone) && (
+          <section className="result-card result-patient" aria-label={props.t("patientSlipTitle")}>
+            <p className="result-card-kicker">{props.t("patientSlipTitle")}</p>
+            <dl className="result-patient-list">
+              {props.patient.name && (
+                <div>
+                  <dt>{props.t("nameLabel")}</dt>
+                  <dd>{props.patient.name}</dd>
+                </div>
+              )}
+              {props.patient.age !== undefined && (
+                <div>
+                  <dt>{props.t("ageLabel")}</dt>
+                  <dd>{props.patient.age}</dd>
+                </div>
+              )}
+              {props.patient.phone && (
+                <div>
+                  <dt>{props.t("phoneLabel")}</dt>
+                  <dd>{props.patient.phone}</dd>
+                </div>
+              )}
+              {props.patient.barangay && (
+                <div>
+                  <dt>{props.t("barangayLabel")}</dt>
+                  <dd>{props.patient.barangay}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
 
-        <div className="push stack">
+        {facility && (
+          <section className="result-card result-facility" aria-label={props.t("nearestFacility")}>
+            <span className="result-facility-icon" aria-hidden="true">
+              <Icon name="mapPin" size={20} />
+            </span>
+            <div>
+              <p className="result-card-kicker">{props.t("nearestFacility")}</p>
+              <strong>{facility.name}</strong>
+              {facility.address && <span>{facility.address}</span>}
+              {facility.operatingHours && <span>{facility.operatingHours}</span>}
+            </div>
+          </section>
+        )}
+
+        <div className="push stack result-actions">
           {/* Also on the RHU fail-safe for unrecognised words: a patient who cannot
               describe their symptoms may be too unwell or confused to type them. */}
           {(tier === "emergency" || props.unrecognised) && (
@@ -122,35 +178,73 @@ export function ResultScreen(props: {
           )}
           {props.onTips && (
             <button className="btn" onClick={props.onTips}>
+              <Icon name="info" size={20} />
               {props.t("viewHealthTips")}
             </button>
           )}
           <button className="btn btn-outline" onClick={props.onAgain}>
             {props.t("checkAgain")}
           </button>
-          {props.result.matchedRuleCode && (
-            <p className="result-rule center">
-              {props.result.matchedRuleCode}
-            </p>
-          )}
         </div>
+
         {props.possibleIllness && (
           <section className="possible-illness" aria-label={props.t("possibleIllnessTitle")}>
-            <h2>{props.t("possibleIllnessTitle")}</h2>
+            <div className="possible-illness-head">
+              <span className="possible-illness-icon" aria-hidden="true">
+                <Icon name="search" size={20} />
+              </span>
+              <h2>{props.t("possibleIllnessTitle")}</h2>
+              <span className="possible-illness-ai" aria-hidden="true">AI</span>
+            </div>
             <p>{props.t("possibleIllnessWarning")}</p>
             {props.possibleIllness.status === "loading" && <p role="status">{props.t("possibleIllnessLoading")}</p>}
             {props.possibleIllness.status === "unavailable" && <p>{props.t("possibleIllnessUnavailable")}</p>}
             {props.possibleIllness.status === "insufficient" && <p>{props.t("possibleIllnessInsufficient")}</p>}
             {props.possibleIllness.status === "ready" && (
               <ul>
-                {props.possibleIllness.labels.map((label) => <li key={label}>{label}</li>)}
+                {props.possibleIllness.suggestions.map((item) => (
+                  <li key={item.label}>
+                    <span className="possible-illness-label">{item.label}</span>
+                    <span className="possible-illness-percent">{item.aiPercent}%</span>
+                    <span className="possible-illness-bar" aria-hidden="true">
+                      <i style={{ width: `${Math.max(2, Math.min(100, item.aiPercent))}%` }} />
+                    </span>
+                    <span className="possible-illness-match">
+                      {props.t("possibleIllnessMatch", { matched: item.matchedCount, total: item.symptomCount })}
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
         )}
+
+        <div className="result-foot">
+          <p className="disclaimer disclaimer-flush">
+            <Icon name="info" size={16} />
+            {props.t("longDisclaimer")}
+          </p>
+          {props.result.matchedRuleCode && (
+            <p className="result-rule">{props.t("matchedRule", { code: props.result.matchedRuleCode })}</p>
+          )}
+        </div>
       </div>
     </div>
   );
+}
+
+const TIER_LABEL: Record<Tier, CopyKey> = {
+  home: "tierHomeShort",
+  rhu: "tierRhuShort",
+  emergency: "tierEmergencyShort",
+};
+
+const SCALE = (["home", "rhu", "emergency"] as const).map((tier) => ({ tier, label: TIER_LABEL[tier] }));
+
+/** The patient's own barangay RHU first, then any RHU in the city. */
+function nearestFacility(facilities: Facility[], barangayId: number | null): Facility | undefined {
+  const rhus = facilities.filter((f) => f.type === "rhu");
+  return rhus.find((f) => barangayId !== null && f.barangayId === barangayId) ?? rhus[0];
 }
 
 /** Figure 28, Health Tips — tier-specific guidance as scannable cards. */

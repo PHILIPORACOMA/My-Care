@@ -14,7 +14,6 @@ use App\Models\SymptomCode;
 use App\Models\TriageSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Dompdf\Dompdf;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -37,29 +36,52 @@ final class ReportGenerator
         'tier_summary' => 'Triage outcomes by barangay',
         'symptom_summary' => 'Sessions by symptom',
         'daily_volume' => 'Daily triage volume',
-        'demo_demographics' => 'Demographics (demo only)',
-        'demo_conditions' => 'Possible conditions (demo only)',
+        'demo_demographics' => 'Demographics',
+        'demo_conditions' => 'Possible conditions',
+        'demo_outcomes_by_group' => 'Triage outcomes by demographic group',
         'audit_log' => 'Audit log (de-identified)',
+        'forensic' => 'Forensic report',
     ];
+
+    /** Reports about staff activity rather than patients: super-admin only. */
+    public const SUPER_ADMIN_ONLY = ['audit_log', 'forensic'];
+
+    /** Reports built on the optional profile fields and possible conditions: shown only while that feature is on. */
+    public const DEMO_TYPES = ['demo_demographics', 'demo_conditions', 'demo_outcomes_by_group'];
 
     public const FORMATS = ['csv', 'pdf'];
 
-    public function __construct(private readonly AggregateReader $reader, private readonly DemographicSummary $demographics)
+    public function __construct(
+        private readonly AggregateReader $reader,
+        private readonly DemographicSummary $demographics,
+        private readonly ReportPdf $pdf,
+        private readonly ForensicReport $forensic,
+        private readonly DemographicOutcomes $outcomesByGroup,
+    )
     {
     }
 
-    /** @throws DomainActionException */
-    public function generate(User $user, string $type, DateRange $range, string $format, ?int $barangayId): Report
+    /**
+     * @param  array{actorId?: int|null, category?: string|null, targetTable?: string|null, targetId?: int|null}  $filters  Forensic report only.
+     *
+     * @throws DomainActionException
+     */
+    public function generate(User $user, string $type, DateRange $range, string $format, ?int $barangayId, array $filters = []): Report
     {
         if (! array_key_exists($type, self::TYPES) || ! in_array($format, self::FORMATS, true)) {
             throw DomainActionException::invalid(['type' => ['Unknown report type or format.']]);
         }
-        if (in_array($type, ['demo_demographics', 'demo_conditions'], true) && ! DemoFeature::enabled()) {
-            throw DomainActionException::invalid(['type' => ['Demo reports are unavailable.']]);
+        if (in_array($type, self::DEMO_TYPES, true) && ! DemoFeature::enabled()) {
+            throw DomainActionException::invalid(['type' => ['This report is unavailable.']]);
         }
 
-        if ($type === 'audit_log' && ! BarangayScope::isUnscoped($user)) {
-            throw DomainActionException::conflict('Only a super-admin can export the audit log.');
+        if (in_array($type, self::SUPER_ADMIN_ONLY, true) && ! BarangayScope::isUnscoped($user)) {
+            throw DomainActionException::conflict($type === 'forensic' ? 'Only a super-admin can generate a forensic report.' : 'Only a super-admin can export the audit log.');
+        }
+        if ($type === 'forensic') {
+            // It covers the whole system's staff activity, not one barangay.
+            $barangayId = null;
+            $filters = $this->forensicFilters($filters);
         }
 
         // A sub-admin's report is always their own barangay's, whatever was
@@ -81,12 +103,33 @@ final class ReportGenerator
             'demo_demographics' => $this->demographics($user, $range, $barangayId),
             'demo_conditions' => $this->conditionSummary($user, $range, $barangayId),
             'audit_log' => $this->auditLog($range),
+            'forensic', 'demo_outcomes_by_group' => [[], []],
         };
 
+        $context = [];
+        if ($type === 'forensic') {
+            ['columns' => $columns, 'rows' => $rows, 'context' => $context] = $this->forensic->build($range, $filters);
+        }
+        if ($type === 'demo_outcomes_by_group') {
+            ['columns' => $columns, 'rows' => $rows, 'skipped' => $skipped] = $this->outcomesByGroup->build($user, $range, $barangayId);
+            $context = ['skipped' => $skipped];
+        }
+
         $title = self::TYPES[$type];
+        $preamble = $type === 'forensic' ? $this->forensicPreamble($title, $range, $user, $context) : $this->preamble($title, $range, $barangay);
+        if ($type === 'demo_outcomes_by_group') {
+            $preamble[] = 'Counts are checks (sessions), not unique patients. Age range, gender and economic group are optional and self-reported. Possible conditions are catalog associations of the reported symptoms, not diagnoses, and one check can count under several.';
+            if ($context['skipped'] > 0) {
+                $preamble[] = "{$context['skipped']} check(s) could not be replayed through the triage engine and are not counted.";
+            }
+        }
         $contents = $format === 'csv'
-            ? $this->csv($title, $range, $barangay, $columns, $rows)
-            : $this->pdf($title, $range, $barangay, $columns, $rows);
+            ? $this->csv($preamble, $columns, $rows)
+            : $this->pdf->render($type, $title, array_slice($preamble, 1), $columns, $rows,
+                // The summary PDFs add a daily trend line: the same suppressed
+                // rows the Daily triage volume report publishes for this scope.
+                in_array($type, ['tier_summary', 'symptom_summary'], true) ? $this->dailyVolume($user, $range, $barangayId)[1] : [],
+                $context);
 
         $report = Report::create([
             'type' => $type,
@@ -100,8 +143,69 @@ final class ReportGenerator
         ]);
 
         Storage::disk('local')->put(self::path($report), $contents);
+        // The file's fingerprint, kept beside it: shown to staff, and checked
+        // again at every download so a file changed on the server is refused.
+        Storage::disk('local')->put(self::path($report).'.sha256', hash('sha256', $contents));
 
         return $report;
+    }
+
+    /** The SHA-256 of a report file as generated, or null for files made before fingerprints. */
+    public static function fingerprint(Report $report): ?string
+    {
+        $path = self::path($report).'.sha256';
+
+        return Storage::disk('local')->exists($path) ? trim((string) Storage::disk('local')->get($path)) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{actorId: int|null, category: string|null, targetTable: string|null, targetId: int|null}
+     *
+     * @throws DomainActionException
+     */
+    private function forensicFilters(array $filters): array
+    {
+        $clean = [
+            'actorId' => isset($filters['actorId']) ? (int) $filters['actorId'] : null,
+            'category' => $filters['category'] ?? null ?: null,
+            'targetTable' => $filters['targetTable'] ?? null ?: null,
+            'targetId' => isset($filters['targetId']) ? (int) $filters['targetId'] : null,
+        ];
+        $errors = [];
+        if ($clean['actorId'] !== null && ! User::query()->whereKey($clean['actorId'])->exists()) {
+            $errors['actorId'] = ['No such account.'];
+        }
+        if ($clean['category'] !== null && ! in_array($clean['category'], AuditCategory::CATEGORIES, true)) {
+            $errors['category'] = ['Unknown category.'];
+        }
+        if ($clean['targetTable'] !== null && ! in_array($clean['targetTable'], AuditCategory::knownTables(), true)) {
+            $errors['targetTable'] = ['Unknown record type.'];
+        }
+        if ($clean['targetId'] !== null && $clean['targetTable'] === null) {
+            $errors['targetId'] = ['Choose a record type for this record number.'];
+        }
+        if ($errors !== []) {
+            throw DomainActionException::invalid($errors);
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return list<string>
+     */
+    private function forensicPreamble(string $title, DateRange $range, User $user, array $context): array
+    {
+        return [
+            "My Care — {$title}",
+            'Scope: '.implode('; ', $context['scope']),
+            "Period: {$range->from->toDateString()} to {$range->to->toDateString()} (Asia/Manila)",
+            'Generated: '.CarbonImmutable::now(DateRange::timezone())->format('Y-m-d H:i').' (Asia/Manila) by '.($user->role?->name ?? 'account').' #'.$user->getKey(),
+            'Evidence seal (SHA-256 chain over '.$context['entries'].' entries): '.$context['seal'],
+            'Internal: names staff accounts. Contains no patient data. Passwords and tokens are never shown.',
+        ];
     }
 
     public static function path(Report $report): string
@@ -175,9 +279,12 @@ final class ReportGenerator
 
         $rows = [];
         foreach ($barangays->get() as $barangay) {
-            foreach ($this->demographics->counts($user, $range, $barangay->id) as $column => $counts) {
-                foreach ($counts as $category => $count) {
-                    $rows[] = [$barangay->name, str_replace('_', ' ', $column), $category, SuppressionRule::render($count)];
+            // partition(), as on the dashboard: each dimension sums to the
+            // barangay's session total in the tier report, so a single masked
+            // category could otherwise be recovered by subtraction.
+            foreach ($this->demographics->dashboard($user, $range, $barangay->id) as $column => $cells) {
+                foreach ($cells as $category => $cell) {
+                    $rows[] = [$barangay->name, str_replace('_', ' ', $column), $category, $cell['display']];
                 }
             }
         }
@@ -232,6 +339,7 @@ final class ReportGenerator
         $rows = AuditLog::query()
             ->where('created_at', '>=', $range->startUtc())
             ->where('created_at', '<', $range->endExclusiveUtc())
+            ->orderBy('created_at')
             ->orderBy('id')
             ->get()
             ->map(function (AuditLog $entry) use ($roles): array {
@@ -256,14 +364,15 @@ final class ReportGenerator
     }
 
     /**
+     * @param  list<string>  $preamble
      * @param  list<string>  $columns
      * @param  list<list<string>>  $rows
      */
-    private function csv(string $title, DateRange $range, ?Barangay $barangay, array $columns, array $rows): string
+    private function csv(array $preamble, array $columns, array $rows): string
     {
         $out = fopen('php://temp', 'r+');
 
-        foreach ($this->preamble($title, $range, $barangay) as $line) {
+        foreach ($preamble as $line) {
             fputcsv($out, [$line], escape: '\\');
         }
         fputcsv($out, [], escape: '\\');
@@ -277,63 +386,6 @@ final class ReportGenerator
         fclose($out);
 
         return $csv;
-    }
-
-    /**
-     * @param  list<string>  $columns
-     * @param  list<list<string>>  $rows
-     */
-    private function pdf(string $title, DateRange $range, ?Barangay $barangay, array $columns, array $rows): string
-    {
-        $e = fn (string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
-
-        $html = '<html><head><meta charset="utf-8"><style>'
-            .'body{font-family:DejaVu Sans,sans-serif;font-size:10px;color:#1f2933}'
-            .'h1{font-size:15px;margin:0 0 4px}p{margin:1px 0;color:#52606d}'
-            .'table{border-collapse:collapse;width:100%;margin-top:10px}'
-            .'.chart{margin:14px 0}.bar-row{margin:5px 0}.bar{display:inline-block;height:10px;background:#0d7c6c}.mask{background:#cbd2d9}'
-            .'th,td{border:1px solid #cbd2d9;padding:4px 6px;text-align:left}th{background:#e4f2f0}'
-            .'</style></head><body>';
-        $html .= '<h1>'.$e($title).'</h1>';
-        foreach (array_slice($this->preamble($title, $range, $barangay), 1) as $line) {
-            $html .= '<p>'.$e($line).'</p>';
-        }
-        if ($title !== self::TYPES['audit_log']) {
-            $visible = array_values(array_filter($rows, static fn (array $row): bool => is_numeric(end($row))));
-            $max = max([0, ...array_map(static fn (array $row): int => (int) end($row), $visible)]);
-            $html .= '<div class="chart"><h2>Count chart</h2>';
-            foreach (array_slice($rows, 0, 12) as $row) {
-                $display = (string) end($row);
-                $visibleCount = is_numeric($display);
-                $width = $visibleCount && $max > 0 ? max(1, (int) round(100 * (int) $display / $max)) : 14;
-                $html .= '<div class="bar-row">'.$e(implode(' / ', array_slice($row, 0, -1))).' '
-                    .'<span class="bar'.($visibleCount ? '' : ' mask').'" style="width:'.$width.'px"></span> '.$e($display).'</div>';
-            }
-            $html .= '</div>';
-        }
-        $html .= '<table><thead><tr>';
-        foreach ($columns as $column) {
-            $html .= '<th>'.$e($column).'</th>';
-        }
-        $html .= '</tr></thead><tbody>';
-        foreach ($rows as $row) {
-            $html .= '<tr>';
-            foreach ($row as $cell) {
-                $html .= '<td>'.$e($cell).'</td>';
-            }
-            $html .= '</tr>';
-        }
-        if ($rows === []) {
-            $html .= '<tr><td colspan="'.count($columns).'">No data in this range.</td></tr>';
-        }
-        $html .= '</tbody></table></body></html>';
-
-        $dompdf = new Dompdf(['isRemoteEnabled' => false]);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', count($columns) > 5 ? 'landscape' : 'portrait');
-        $dompdf->render();
-
-        return (string) $dompdf->output();
     }
 
     /** @return list<string> */

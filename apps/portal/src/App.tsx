@@ -10,12 +10,12 @@ import { SyncStatusPage } from "./pages/SyncStatusPage";
 import { TrendsPage } from "./pages/TrendsPage";
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Dashboard" },
-  { to: "/trends", label: "Trends & surveillance" },
-  { to: "/sync", label: "Sync & status" },
-  { to: "/reports", label: "Data & reports" },
-  { to: "/map", label: "Aggregate map" },
-  { to: "/emergency-numbers", label: "Emergency numbers" },
+  { to: "/", label: "Dashboard", icon: "dashboard" },
+  { to: "/trends", label: "Trends & surveillance", icon: "trends" },
+  { to: "/sync", label: "Sync & status", icon: "sync" },
+  { to: "/reports", label: "Data & reports", icon: "reports" },
+  { to: "/map", label: "Aggregate map", icon: "map" },
+  { to: "/emergency-numbers", label: "Emergency numbers", icon: "phone" },
 ];
 
 export function App() {
@@ -38,16 +38,16 @@ export function App() {
       brand="My Care"
       subtitle="Health worker portal"
       mark={<CareMark size={30} stroke="var(--sidebar-mark-ink)" />}
+      sidebar="teal"
       nav={NAV}
-      renderLink={(item) => (
+      renderLink={(item, content) => (
         <NavLink to={item.to} end={item.to === "/"}>
-          {item.label}
+          {content}
         </NavLink>
       )}
+      account={{ name: user.email, detail: user.barangayName ?? "All barangays" }}
       footer={
         <>
-          <span>{user.email}</span>
-          <span>{user.barangayName ?? "All barangays"}</span>
           <Button variant="ghost" size="sm" onClick={() => void logout()}>
             Sign out
           </Button>

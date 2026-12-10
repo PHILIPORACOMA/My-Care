@@ -84,3 +84,8 @@ const FACILITY_TYPE_LABELS: Record<string, string> = {
 export function facilityTypeLabel(type: string): string {
   return FACILITY_TYPE_LABELS[type] ?? type;
 }
+
+/** Today's long date in Manila, for page-header eyebrows: "Thursday, 10 December 2026". */
+export function manilaLongDate(now: Date = new Date()): string {
+  return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Manila" });
+}

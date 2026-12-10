@@ -41,6 +41,12 @@ final class AuditCategory
         return self::TABLES[$entry->target_table] ?? 'other';
     }
 
+    /** @return list<string> every table the audit log can name */
+    public static function knownTables(): array
+    {
+        return array_keys(self::TABLES);
+    }
+
     /** @return list<string> tables for a category, or [] for sign-in */
     public static function tables(string $category): array
     {

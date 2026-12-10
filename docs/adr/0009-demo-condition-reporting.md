@@ -23,7 +23,8 @@ demo before the manuscript amendment, not a clinical deployment.
 - Staff-only case suggestions are simple, unreviewed associations from positive
   symptom codes. They neither diagnose nor affect the triage engine's tier.
   They have no confidence score. Missing associations yield no suggestion.
-- The temporary local Qwen trial also shows up to three catalog labels on the
+  (Superseded in part by ADR-0011: an AI-estimated percent is now shown.)
+- The temporary local Qwen trial also shows catalog labels on the
   demo patient result after the tier. This is a separate online-only request,
   with a diagnosis warning and no effect on triage (ADR-0010).
 - The case view and demographic report require `MYCARE_DEMO_REPORTS=true`.
@@ -31,8 +32,22 @@ demo before the manuscript amendment, not a clinical deployment.
   barangay scoped; super-admins can use the portal too.
 - Demographic and possible-condition exports use `SuppressionRule` for every count. The case view is
   individual-level and therefore changes the privacy model; it is demo-only.
-  The PDF adds bars from visible, already-suppressed counts, while CSV remains
-  tabular.
+  The CSV remains the full table. Every PDF report (2026-12-10, panel: "make sure
+  it is graphical that is different with the csv report") is a visual summary
+  instead (`ReportPdf`): header, "At a glance" facts, then charts per type.
+  - Tier outcomes: the daily trend line graph (the same rows as Daily triage
+    volume for that scope), then grouped bars per barangay.
+  - Daily volume: a line graph of the total and each tier. A day below 5 is
+    left out, so its line breaks there instead of joining across it.
+  - Symptoms: the daily trend line graph, then the top 15 as bars.
+  - Demographics: age, gender and economic-group panels per barangay.
+  - Possible conditions: top 10 per barangay.
+  - Audit log: category and action charts, plus its entries.
+
+  Charts read the rows after `SuppressionRule`: "<5" is a fixed grey stub,
+  never to scale, and no new total is computed, so a PDF shows nothing the CSV
+  hides. The demographic report now uses `partition()`, as the dashboard does,
+  so a single small category cannot be recovered from the barangay total.
 
 ## Demo label sources
 
@@ -43,8 +58,10 @@ The local demo catalog covers all 50 draft symptom codes. For nonspecific
 symptoms and injuries, its labels describe the presentation or state that the
 cause is unclear; these do not infer a disease. Unknown future codes still
 yield "insufficient coded information," not that the patient has no illness.
-The temporary on-host Qwen service selects one to three labels from this catalog when
-there is a mapped positive code. It does not calculate a probability. These
+The temporary on-host Qwen service selects three to five labels from this catalog when
+there is a mapped positive code (ADR-0011; fewer only when the catalog has fewer).
+The percent shown is Qwen's relative estimate among the listed labels, not a
+calibrated probability. ADR-0011 added labels beyond this table; they are unreviewed. These
 associations are unvalidated demo content; clinical review and manuscript
 amendment are required before deployment.
 

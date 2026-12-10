@@ -32,13 +32,13 @@ class ReportController extends Controller
         if (! BarangayScope::isUnscoped($user)) {
             // A sub-admin sees their barangay's reports — never an
             // all-barangay export (barangay_id null) a super-admin made.
-            $query->where('barangay_id', $user->barangay_id ?? 0)->where('type', '!=', 'audit_log');
+            $query->where('barangay_id', $user->barangay_id ?? 0)->whereNotIn('type', ReportGenerator::SUPER_ADMIN_ONLY);
         }
 
         return response()->json([
             'types' => collect(ReportGenerator::TYPES)
-                ->when(! DemoFeature::enabled(), fn ($types) => $types->except(['demo_demographics', 'demo_conditions']))
-                ->when(! BarangayScope::isUnscoped($user), fn ($types) => $types->except('audit_log'))
+                ->when(! DemoFeature::enabled(), fn ($types) => $types->except(ReportGenerator::DEMO_TYPES))
+                ->when(! BarangayScope::isUnscoped($user), fn ($types) => $types->except(ReportGenerator::SUPER_ADMIN_ONLY))
                 ->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label])
                 ->values(),
             'reports' => $query->get()->map(fn (Report $r): array => $this->present($r)),
@@ -53,6 +53,11 @@ class ReportController extends Controller
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d'],
             'barangayId' => ['nullable', 'integer'],
+            // Forensic report filters; the generator checks their values.
+            'actorId' => ['nullable', 'integer'],
+            'category' => ['nullable', 'string', 'max:20'],
+            'targetTable' => ['nullable', 'string', 'max:64'],
+            'targetId' => ['nullable', 'integer'],
         ]);
 
         $report = $this->generator->generate(
@@ -61,6 +66,7 @@ class ReportController extends Controller
             DateRange::fromInput($data['from'], $data['to']),
             $data['format'],
             isset($data['barangayId']) ? (int) $data['barangayId'] : null,
+            array_intersect_key($data, array_flip(['actorId', 'category', 'targetTable', 'targetId'])),
         );
 
         return response()->json(['report' => $this->present($report->load(['barangay', 'generatedBy']))], 201);
@@ -71,7 +77,7 @@ class ReportController extends Controller
         $user = $this->user($request);
 
         if (! BarangayScope::isUnscoped($user)
-            && ($report->barangay_id === null || $report->barangay_id !== $user->barangay_id || $report->type === 'audit_log')) {
+            && ($report->barangay_id === null || $report->barangay_id !== $user->barangay_id || in_array($report->type, ReportGenerator::SUPER_ADMIN_ONLY, true))) {
             // 404, not 403: a sub-admin should not learn which report ids exist
             // for other barangays.
             return response()->json(['message' => 'Report not found.'], 404);
@@ -83,11 +89,17 @@ class ReportController extends Controller
             return response()->json(['message' => 'The report file is no longer available. Generate it again.'], 410);
         }
 
+        $fingerprint = ReportGenerator::fingerprint($report);
+        if ($fingerprint !== null && ! hash_equals($fingerprint, hash('sha256', (string) Storage::disk('local')->get($path)))) {
+            return response()->json(['message' => 'This report file no longer matches the fingerprint recorded when it was generated, so it will not be served. Generate it again.'], 409);
+        }
+
         $name = sprintf('mycare-%s-%s-to-%s.%s', $report->type, $report->start_date->toDateString(), $report->end_date->toDateString(), $report->format);
 
-        return Storage::disk('local')->download($path, $name, [
+        return Storage::disk('local')->download($path, $name, array_filter([
             'Content-Type' => $report->format === 'pdf' ? 'application/pdf' : 'text/csv; charset=UTF-8',
-        ]);
+            'X-Content-SHA256' => $fingerprint,
+        ]));
     }
 
     /** @return array<string, mixed> */
@@ -104,6 +116,7 @@ class ReportController extends Controller
             'fileSizeKb' => $report->file_size_kb,
             'generatedBy' => $report->generatedBy?->email,
             'generatedAt' => $report->generated_at->toIso8601String(),
+            'sha256' => ReportGenerator::fingerprint($report),
         ];
     }
 

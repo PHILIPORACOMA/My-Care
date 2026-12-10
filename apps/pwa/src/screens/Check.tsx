@@ -49,11 +49,15 @@ export function InputScreen(props: {
               <OfflineBadge t={props.t} />
             </div>
           </div>
+          {/* The same three steps the home page explains; this is the first. */}
+          <StepTrail t={props.t} current={0} />
           <h1 className="title">{props.t("whatAreYourSymptoms")}</h1>
           <p className="input-hero-lead">{props.t("inputLead")}</p>
         </div>
       </header>
 
+      <div className="input-body">
+      <div className="input-main">
       <div className="input-card">
         <label>
           <span className="sr-only">{props.t("whatAreYourSymptoms")}</span>
@@ -82,9 +86,14 @@ export function InputScreen(props: {
       )}
 
       {props.matches.length > 0 && (
-        <p className="matches">
-          {props.matches.map((m) => `${m.negated ? "✕" : "✓"} ${m.matchedTerm.term}`).join(" · ")}
-        </p>
+        <div className="matches">
+          <span className="matches-label">{props.t("recognisedWords")}</span>
+          {props.matches.map((m, index) => (
+            <span key={`${m.matchedTerm.term}-${index}`} className={m.negated ? "match match-negated" : "match"}>
+              {m.negated ? "✕" : "✓"} {m.matchedTerm.term}
+            </span>
+          ))}
+        </div>
       )}
       {/* Free text the lexicon does not know yet must not fail silently. */}
       {props.text.trim() !== "" && props.matches.length === 0 && (
@@ -137,25 +146,56 @@ export function InputScreen(props: {
           </div>
         </>
       )}
+      </div>
 
-      {/* Stays in view while the patient scrolls the groups. */}
-      <div className="input-footer">
+      {/* A footer that stays in view on phones; a summary panel beside the
+          groups on wide screens. */}
+      <aside className="input-footer" aria-label={props.t("yourSymptoms")}>
         <div className="input-footer-inner">
+          <div className="input-side-head">
+            <h2>{props.t("yourSymptoms")}</h2>
+            <span className="input-count">{pickedLabels.length}</span>
+          </div>
           {pickedLabels.length > 0 && (
-            <p className="input-summary" role="status">
-              <strong>{props.t("chipsSelected", { n: pickedLabels.length })}</strong> · {pickedLabels.join(" · ")}
-            </p>
+            <>
+              <p className="input-summary" role="status">
+                <strong>{props.t("chipsSelected", { n: pickedLabels.length })}</strong> · {pickedLabels.join(" · ")}
+              </p>
+              <ul className="input-picked">
+                {pickedLabels.map((label) => (
+                  <li key={label}>
+                    <Icon name="check" size={14} />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {!props.canContinue && <p className="disclaimer">{props.t("noSymptomsYet")}</p>}
-          <button className="btn" disabled={!props.canContinue} onClick={props.onContinue}>
+          <button className="btn input-continue" disabled={!props.canContinue} onClick={props.onContinue}>
             {props.t("continue")}
+            <Icon name="chevronLeft" size={18} />
           </button>
           <p className="disclaimer">{props.t("notADiagnosis")}</p>
         </div>
+        <div className="input-tips">
+          <h3>{props.t("inputTipsTitle")}</h3>
+          <ul>
+            {(["inputTip1", "inputTip2", "inputTip3"] as const).map((tip) => (
+              <li key={tip}>
+                <Icon name="check" size={16} />
+                {props.t(tip)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
       </div>
     </div>
   );
 }
+
+const INPUT_STEPS = ["step1Title", "step2Title", "step3Title"] as const;
 
 /**
  * Scrolls to a body-area group and moves focus to its heading, so keyboard and
@@ -186,40 +226,67 @@ export function ClarifyScreen(props: {
   onAnswer: (answerIndex: number) => void;
 }) {
   return (
-    <div className="screen">
-      <div className="top-row">
-        <button className="icon-btn" onClick={props.onBack} aria-label={props.t("back")}>
-          <Icon name="chevronLeft" size={18} />
-        </button>
-        <div className="row-inline">
-          <LanguagePill t={props.t} language={props.language} onChange={props.onLanguage} />
-          <OfflineBadge t={props.t} />
+    <div className="screen screen-input screen-clarify">
+      <header className="input-hero">
+        <div className="input-hero-inner">
+          <div className="top-row">
+            <button className="icon-btn icon-btn-round" onClick={props.onBack} aria-label={props.t("back")}>
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <div className="row-inline">
+              <LanguagePill t={props.t} language={props.language} onChange={props.onLanguage} />
+              <OfflineBadge t={props.t} />
+            </div>
+          </div>
+          <StepTrail t={props.t} current={1} />
+          <p className="clarify-counter">
+            {props.t("questionCounter", { n: props.index + 1, total: props.total })}
+          </p>
+          <h1 className="title">{props.question.prompt}</h1>
+        </div>
+      </header>
+
+      <div className="clarify-card">
+        <div className="steps" aria-hidden="true">
+          {Array.from({ length: props.total }, (_, i) => (
+            <i key={i} className={i <= props.index ? "on" : undefined} />
+          ))}
+        </div>
+        <div className="stack">
+          {props.question.allowedAnswers.map((answer, index) => (
+            <button key={answer} className="choice clarify-choice" onClick={() => props.onAnswer(index)}>
+              <span className="clarify-letter" aria-hidden="true">
+                {String.fromCharCode(65 + index)}
+              </span>
+              <span className="clarify-answer">{answer}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="steps" aria-hidden="true">
-        {Array.from({ length: props.total }, (_, i) => (
-          <i key={i} className={i <= props.index ? "on" : undefined} />
-        ))}
-      </div>
-
-      <p className="note">{props.t("clarifyIntro")}</p>
-
-      <h1 className="title">
-        {props.question.prompt}
-      </h1>
-      <p className="step-label">
-        {props.t("questionCounter", { n: props.index + 1, total: props.total })}
+      <p className="clarify-why">
+        <Icon name="info" size={18} />
+        {props.t("clarifyIntro")}
       </p>
-
-      <div className="stack">
-        {props.question.allowedAnswers.map((answer, index) => (
-          <button key={answer} className="choice" onClick={() => props.onAnswer(index)}>
-            {answer}
-          </button>
-        ))}
-      </div>
     </div>
+  );
+}
+
+/** The three steps the home page explains, with the ones already done ticked. */
+function StepTrail({ t, current }: { t: Translator; current: number }) {
+  return (
+    <ol className="input-steps">
+      {INPUT_STEPS.map((step, index) => (
+        <li
+          key={step}
+          className={index === current ? "is-current" : index < current ? "is-done" : undefined}
+          aria-current={index === current ? "step" : undefined}
+        >
+          <span aria-hidden="true">{index < current ? <Icon name="check" size={12} /> : index + 1}</span>
+          {t(step)}
+        </li>
+      ))}
+    </ol>
   );
 }
 

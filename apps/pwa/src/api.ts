@@ -1,6 +1,16 @@
 import type { RulesetBundle } from "@mycare/ruleset";
 import type { Barangay, CachedBundle, DeviceCredential, Facility, QueuedSession } from "./storage";
 
+/** One demo possible condition. aiPercent is Qwen's relative estimate among the listed conditions; matchPercent is a catalog symptom match. Neither is a calibrated probability. */
+export interface PossibleIllnessSuggestion {
+  label: string;
+  evidenceCodes: string[];
+  matchedCount: number;
+  symptomCount: number;
+  matchPercent: number;
+  aiPercent: number;
+}
+
 /**
  * The device half of the API (ADR-0003, ADR-0005).
  *
@@ -101,7 +111,7 @@ export const deviceApi = {
     negatedSymptomCodes: string[],
     clarificationAnswers: { questionKey: string; answer: string }[]
   ) =>
-    request<{ suggestions: { label: string; evidenceCodes: string[] }[] }>(
+    request<{ suggestions: PossibleIllnessSuggestion[] }>(
       "/api/v1/demo/possible-illness",
       {
         method: "POST",

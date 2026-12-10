@@ -35,7 +35,7 @@ final class DevicePossibleIllnessController extends Controller
 
         return response()->json([
             'suggestions' => $advisor->suggestForCodes($positive, $negated, $data['clarificationAnswers'] ?? []),
-            'note' => 'Unvalidated suggestions. Not a diagnosis or a reason to delay care.',
+            'note' => 'Unvalidated suggestions. Percent is a symptom match, not a diagnosis or a reason to delay care.',
         ]);
     }
 }

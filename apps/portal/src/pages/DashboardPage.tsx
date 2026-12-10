@@ -14,6 +14,7 @@ import {
   manilaToday,
   shiftDays,
   useAsync,
+  manilaLongDate,
 } from "@mycare/ui";
 import { Fragment, useState } from "react";
 import { api } from "../api";
@@ -75,6 +76,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
+        eyebrow={manilaLongDate()}
         title={where}
         subtitle="Carcar City RHU · de-identified, aggregated"
         actions={
@@ -147,8 +149,8 @@ const DEMOGRAPHIC_LABELS = {
 
 function DemographicCards({ data }: { data: Demographics }) {
   return (
-    <section aria-label="Demographics (demo only)" className="mc-stack">
-      <h2>Demographics (demo only)</h2>
+    <section aria-label="Demographics" className="mc-stack">
+      <h2>Demographics</h2>
       <p className="mc-muted mc-small">Session counts, not unique patients. Values under five are masked.</p>
       <div className="mc-grid mc-grid-3">
         {(Object.keys(DEMOGRAPHIC_LABELS) as (keyof Demographics)[]).map((dimension) => (

@@ -1,4 +1,4 @@
-import { Async, Badge, Card, Count, DataTable, PageHeader, StatCard, formatDateTime, formatRelative, useAsync } from "@mycare/ui";
+import { Async, Badge, Card, Count, DataTable, PageHeader, StatCard, formatDateTime, formatRelative, manilaLongDate, useAsync } from "@mycare/ui";
 import type { Demographics, ServiceStatus } from "@mycare/api-client";
 import { Fragment } from "react";
 import { api } from "../api";
@@ -15,7 +15,7 @@ export function SystemDashboardPage() {
 
   return (
     <>
-      <PageHeader title="System dashboard" subtitle="Operational overview across every barangay." />
+      <PageHeader eyebrow={manilaLongDate()} title="System dashboard" subtitle="Operational overview across every barangay." />
       <Async state={state}>
         {(health) => {
           const syncHealth =
@@ -109,8 +109,8 @@ function ConsoleDemographics({ data }: { data: Demographics }) {
   ] as const;
 
   return (
-    <section aria-label="Demographics (demo only)" className="mc-stack">
-      <h2>Demographics (demo only)</h2>
+    <section aria-label="Demographics" className="mc-stack">
+      <h2>Demographics</h2>
       <p className="mc-muted mc-small">Last 30 days · all barangays · session counts, not unique patients. Values under five are masked.</p>
       <div className="mc-grid mc-grid-3">
         {dimensions.map(([dimension, title]) => (

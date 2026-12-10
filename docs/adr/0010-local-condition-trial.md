@@ -27,6 +27,9 @@ to three existing demo labels when a mapped positive code is present and
 rejects any other output. Broad symptoms and injuries use cause-unclear or
 presentation labels. There is no
 confidence score, calibrated probability, diagnosis, or prescription.
+ADR-0011 (2026-12-10) widens this to three to five labels and has Qwen give
+each a relative likelihood, shown as an AI-estimate percent. It is still not a
+calibrated probability.
 
 The original staff endpoint is staff-authenticated and barangay-scoped. The
 new patient endpoint requires a device token and is rate limited. Both are

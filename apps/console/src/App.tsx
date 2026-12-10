@@ -13,13 +13,13 @@ import { RulesetVersionPage } from "./rules/RulesetVersionPage";
 import { SymptomCodesPage } from "./rules/SymptomCodesPage";
 
 const NAV: NavItem[] = [
-  { to: "/", label: "System dashboard" },
-  { to: "/rules", label: "Rules & lexicon" },
-  { to: "/symptom-codes", label: "Symptom codes" },
-  { to: "/users", label: "User management" },
-  { to: "/facilities", label: "Emergency numbers" },
-  { to: "/sync", label: "Sync & system health" },
-  { to: "/audit", label: "Audit log" },
+  { to: "/", label: "System dashboard", icon: "dashboard" },
+  { to: "/rules", label: "Rules & lexicon", icon: "rules" },
+  { to: "/symptom-codes", label: "Symptom codes", icon: "codes" },
+  { to: "/users", label: "User management", icon: "users" },
+  { to: "/facilities", label: "Emergency numbers", icon: "phone" },
+  { to: "/sync", label: "Sync & system health", icon: "health" },
+  { to: "/audit", label: "Audit log", icon: "audit" },
 ];
 
 export function App() {
@@ -46,14 +46,14 @@ export function App() {
       mark={<CareMark size={30} stroke="var(--sidebar-mark-ink)" />}
       sidebar="dark"
       nav={NAV}
-      renderLink={(item) => (
+      renderLink={(item, content) => (
         <NavLink to={item.to} end={item.to === "/"}>
-          {item.label}
+          {content}
         </NavLink>
       )}
+      account={{ name: user.email, detail: "Super-admin" }}
       footer={
         <>
-          <span>{user.email}</span>
           <NavLink to="/account">My account</NavLink>
           <Button variant="ghost" size="sm" onClick={() => void logout()}>
             Sign out

@@ -7,7 +7,7 @@ import { bundledBarangays, resolveBarangay } from "./barangays";
 import { translatorFor } from "./i18n";
 import { acceptAppUpdate, dismissRulesNotice, onUpdateState, postponeAppUpdate, type UpdateState } from "./updates";
 import { AgeScreen, BarangayScreen, LanguageScreen, SplashScreen } from "./screens/Onboarding";
-import { ProfileScreen } from "./screens/Profile";
+import { ProfileScreen, ageOn, bandForAge } from "./screens/Profile";
 import { ClarifyScreen, InputScreen, ProcessingScreen } from "./screens/Check";
 import { HomeScreen } from "./screens/Home";
 import { UpdateNotice } from "./screens/UpdateNotice";
@@ -337,7 +337,7 @@ export function App() {
           .then(({ suggestions }) => {
             if (illnessRequestId.current !== requestId) return;
             setPossibleIllness(suggestions.length > 0
-              ? { status: "ready", labels: suggestions.map((suggestion) => suggestion.label) }
+              ? { status: "ready", suggestions }
               : { status: "insufficient" });
           })
           .catch(() => {
@@ -358,7 +358,8 @@ export function App() {
         language,
         startedAt: check.startedAt,
         patientNumber,
-        ageBand: demoReports ? prefs.ageBand : undefined,
+        // Worked out again from the birthday at each check, so a birthday moves the range on its own.
+        ageBand: demoReports ? (prefs.birthDate ? bandFromBirthday(prefs.birthDate) : prefs.ageBand) : undefined,
         gender: demoReports ? prefs.gender : undefined,
         economicGroup: demoReports ? prefs.economicGroup : undefined,
       })
@@ -433,7 +434,27 @@ export function App() {
       return (
         <ProfileScreen
           t={t}
-          initial={{ ageBand: prefs.ageBand, gender: prefs.gender, economicGroup: prefs.economicGroup }}
+          initial={{
+            fullName: prefs.fullName,
+            birthDate: prefs.birthDate,
+            phone: prefs.phone,
+            ageBand: prefs.ageBand,
+            gender: prefs.gender,
+            economicGroup: prefs.economicGroup,
+          }}
+          barangay={prefs.barangay}
+          onChangeBarangay={
+            prefs.barangay
+              ? () => {
+                  setChoice(prefs.barangay);
+                  setBarangayGone(false);
+                  setChangingBarangay(true);
+                  void loadBarangays();
+                  setScreen("barangay");
+                }
+              : undefined
+          }
+          onBack={prefs.barangay ? () => setScreen("settings") : undefined}
           onContinue={async (profile) => {
             await save(profile);
             if (!prefs.barangay) void loadBarangays();
@@ -478,6 +499,8 @@ export function App() {
           language={language}
           onLanguage={changeLanguage}
           blocker={bundle ? undefined : (blocker ?? "offline")}
+          facilities={prefs.facilities ?? []}
+          barangayId={prefs.barangay?.id ?? null}
           onCheck={() => {
             setCheck(emptyCheck());
             setScreen("input");
@@ -554,6 +577,12 @@ export function App() {
           chips={bundle ? codes.map((code) => symptomLabel(bundle, code, language)) : codes}
           facilities={prefs.facilities ?? []}
           barangayId={prefs.barangay.id}
+          patient={{
+            name: prefs.fullName ?? undefined,
+            age: prefs.birthDate ? (ageOn(prefs.birthDate, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" })) ?? undefined) : undefined,
+            phone: prefs.phone ?? undefined,
+            barangay: prefs.barangay.name,
+          }}
           onTips={
             bundle && tipsFor(bundle, check.result.tier, codes, language).length > 0 ? () => setScreen("tips") : undefined
           }
@@ -606,4 +635,10 @@ export function App() {
     default:
       return null;
   }
+}
+
+/** The synced age range for a stored birthday; null under 18 or for a bad date. */
+function bandFromBirthday(birthDate: string): string | null {
+  const age = ageOn(birthDate, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }));
+  return age === null ? null : bandForAge(age);
 }
