@@ -76,6 +76,23 @@ it("refuses a mobile number that is not a Philippine mobile", async () => {
   expect((await readPrefs()).phone).toBeUndefined();
 });
 
+it("refuses a birthday for someone under 18", async () => {
+  vi.stubEnv("MODE", "demo");
+  const { App } = await import("./App");
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Settings" }));
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  const minorBirthday = new Date();
+  minorBirthday.setFullYear(minorBirthday.getFullYear() - 10);
+  fireEvent.change(screen.getByLabelText("Birthday"), { target: { value: minorBirthday.toISOString().slice(0, 10) } });
+  expect(screen.getByText(/for adults 18 and older/i)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save details" }));
+
+  const { readPrefs } = await import("./storage");
+  expect((await readPrefs()).birthDate).toBeUndefined();
+});
+
 it("normalises numbers and ages", async () => {
   const { normalisePhone, ageOn, bandForAge } = await import("./screens/Profile");
   expect(normalisePhone("09171234567")).toBe("+63 917 123 4567");

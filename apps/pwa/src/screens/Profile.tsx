@@ -49,7 +49,7 @@ export function ProfileScreen(props: {
   const phoneBad = phone.trim() !== "" && normalisedPhone === null;
 
   function save() {
-    if (phoneBad || birthdayBad) {
+    if (phoneBad || birthdayBad || under18) {
       setShowErrors(true);
       return;
     }
