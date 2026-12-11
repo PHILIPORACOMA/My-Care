@@ -1,6 +1,9 @@
 # Manuscript amendment tracker — demo changes
 
-Status: working checklist for Philipo; no manuscript text has been edited here.
+Status: a first amendment pass is saved in `docs/My Care Manuscript Final - amended 2026-12-11.docx`.
+It updates 22 passages, two table descriptions, and the `TRIAGE_SESSION` and
+`AUDIT_LOG` data dictionary tables.
+The checklist remains open for figure replacements, clinical/language review, and final manuscript review.
 The oral-defense minutes request possible illness suggestions and demographic
 reports. The implementation below is a local demonstration, not a clinically
 validated release. Use the actual system behavior when revising the manuscript.
@@ -35,13 +38,19 @@ Sources inside the project: ADR-0009, ADR-0010, ADR-0011, BUILD-LOG 9aw–9bb.
       nullable `patient_number`, `age_band`, `gender`, and `economic_group`.
       Older clients may send none of these. Specify the actual allowed values
       and that the three demographic fields are optional and self reported.
-- [ ] Replace the claim of strict patient anonymity. A random 16-digit
-      number has no name lookup, but it links repeat sessions. The demo PWA
-      reuses it until **Start over** clears IndexedDB. Already synced records
-      keep their prior number. Clearing only browser HTTP cache may not clear
-      IndexedDB. Shared phones require a reset between patients.
+- [ ] Review the amended privacy text and replace affected screenshots. The
+      demo PWA optionally stores the patient's **full name, exact birthday,
+      and mobile number in IndexedDB on the phone** and shows name, derived
+      age, and phone on RHU/Emergency referral results. Those three values are
+      not synced or sent to Qwen. A random 16-digit number has no name lookup
+      on the server, but it links repeat sessions. The PWA reuses the number
+      until **Start over** clears IndexedDB. Already synced records keep their
+      prior number. Clearing only browser HTTP cache may not clear IndexedDB.
+      Shared phones require a reset between patients. The patient experience
+      is no longer strictly anonymous while local personal details are stored.
 - [ ] Update consent/privacy, staff access, retention, and threat analysis for
-      individual case views and linkable numbers. RHU users see scoped cases;
+      locally stored names, birthdays and mobile numbers, referral-screen
+      exposure, individual case views, and linkable numbers. RHU users see scoped cases;
       super-admins can access the portal. Decide whether individual case access
       is permitted beyond the demo and who may reidentify or retain records.
 - [ ] Describe the model data path precisely: device sends positive and
@@ -110,3 +119,14 @@ Sources inside the project: ADR-0009, ADR-0010, ADR-0011, BUILD-LOG 9aw–9bb.
       record the hosting, offline fallback, privacy, and retention decisions
       before any deployment. Until then, label all screenshots and findings
       as a demonstration.
+
+## December 11 amendment pass
+
+The edited manuscript now describes the optional local referral details, the
+server's linkable coded case records, Qwen's uncalibrated percentages, the
+offline fallback, demographic outcomes, graphical reports, and the forensic
+report. Table 13 gains the four nullable session fields from the migration;
+Table 19 gains the previously approved `AUDIT_LOG.created_at` field. The old
+figures embedded in the manuscript were retained and must be recaptured from
+the current UI. The checklist above remains open until the team has checked
+each image, label, and clinical claim against the implemented demo.

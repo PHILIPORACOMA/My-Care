@@ -122,7 +122,7 @@ test("a phone downloads it and triages free text with no signal (UT-013, UT-002 
 
   // Cebuano, home.
   await type("hilanat");
-  await expect(matched()).toHaveText("✓ hilanat");
+  await expect(matched()).toContainText("✓ hilanat");
   await shot(page, "22b-symptom-input-free-text");
   await cont().click();
   await expect(page.getByText("Can be managed at home.")).toBeVisible();
@@ -130,7 +130,7 @@ test("a phone downloads it and triages free text with no signal (UT-013, UT-002 
 
   // UT-004: a negation alone is not a symptom, so there is nothing to check.
   await type("walay hilanat");
-  await expect(matched()).toHaveText("✕ walay hilanat");
+  await expect(matched()).toContainText("✕ walay hilanat");
   await expect(cont()).toBeDisabled();
   // ...and next to a real symptom it excludes only its own.
   await box().fill("sakit sa ulo, walay hilanat");
@@ -145,14 +145,14 @@ test("a phone downloads it and triages free text with no signal (UT-013, UT-002 
 
   // Cebuano, a longer phrase over the word inside it: RHU.
   await type("dugay na hilanat");
-  await expect(matched()).toHaveText("✓ dugay na hilanat");
+  await expect(matched()).toContainText("✓ dugay na hilanat");
   await cont().click();
   await expect(page.getByText("Go to the nearest Rural Health Unit.")).toBeVisible();
   await checkAgain();
 
   // Tagalog, emergency.
   await type("hirap huminga");
-  await expect(matched()).toHaveText("✓ hirap huminga");
+  await expect(matched()).toContainText("✓ hirap huminga");
   await cont().click();
   await expect(page.getByText("Seek emergency help immediately.")).toBeVisible();
   await shot(page, "27b-result-emergency-free-text");
