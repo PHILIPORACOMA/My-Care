@@ -26,7 +26,7 @@ class AuditLogController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $query = AuditLog::query()->orderByDesc('id');
+        $query = AuditLog::query()->orderByDesc('created_at')->orderByDesc('id');
 
         if (isset($data['from']) || isset($data['to'])) {
             $range = DateRange::fromInput($data['from'] ?? null, $data['to'] ?? null);

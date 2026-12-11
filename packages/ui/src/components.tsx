@@ -10,6 +10,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { Icon, type IconName } from "./icons.js";
 
 const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
 
@@ -18,20 +19,26 @@ const cx = (...classes: (string | false | null | undefined)[]) => classes.filter
 export interface NavItem {
   to: string;
   label: string;
+  icon?: IconName;
 }
 
 /**
  * The two staff surfaces share this shell. `sidebar="dark"` is the console
  * (Figure 37): a dark sidebar beside a light content area — not a dark theme.
- * Only the sidebar's tokens change.
+ * Only the sidebar's tokens change. "teal" is the portal's deep-teal sidebar.
+ *
+ * renderLink receives the link's content (icon and label) so each app keeps
+ * its own router link.
  */
 export function AppShell(props: {
   brand: string;
   subtitle: string;
   mark: ReactNode;
   nav: NavItem[];
-  renderLink: (item: NavItem) => ReactNode;
-  sidebar?: "light" | "dark";
+  renderLink: (item: NavItem, content: ReactNode) => ReactNode;
+  sidebar?: "light" | "dark" | "teal";
+  /** The signed-in account, shown as a card above the footer actions. */
+  account?: { name: string; detail?: ReactNode };
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -47,24 +54,49 @@ export function AppShell(props: {
             <div className="mc-brand-sub">{props.subtitle}</div>
           </div>
         </div>
+        <div className="mc-nav-label" aria-hidden="true">
+          Menu
+        </div>
         <nav className="mc-nav" aria-label="Main">
           {props.nav.map((item) => (
             <span key={item.to} className="mc-contents">
-              {props.renderLink(item)}
+              {props.renderLink(
+                item,
+                <>
+                  {item.icon && <Icon name={item.icon} />}
+                  <span>{item.label}</span>
+                </>,
+              )}
             </span>
           ))}
         </nav>
-        {props.footer && <div className="mc-sidebar-foot">{props.footer}</div>}
+        {(props.account || props.footer) && (
+          <div className="mc-sidebar-foot">
+            {props.account && (
+              <div className="mc-account">
+                <span className="mc-avatar" aria-hidden="true">
+                  {props.account.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="mc-account-text">
+                  <span className="mc-account-name">{props.account.name}</span>
+                  {props.account.detail && <span className="mc-account-detail">{props.account.detail}</span>}
+                </span>
+              </div>
+            )}
+            {props.footer && <div className="mc-sidebar-actions">{props.footer}</div>}
+          </div>
+        )}
       </aside>
       <main className="mc-main">{props.children}</main>
     </div>
   );
 }
 
-export function PageHeader(props: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader(props: { title: string; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
     <header className="mc-page-header">
-      <div>
+      <div className="mc-page-heading">
+        {props.eyebrow && <div className="mc-eyebrow">{props.eyebrow}</div>}
         <h1>{props.title}</h1>
         {props.subtitle && <p>{props.subtitle}</p>}
       </div>

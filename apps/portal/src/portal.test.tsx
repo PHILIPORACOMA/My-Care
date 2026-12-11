@@ -110,15 +110,15 @@ describe("portal", () => {
       },
     });
     renderApp();
-    expect(await screen.findByRole("region", { name: "Demographics (demo only)" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Demographics" })).toBeInTheDocument();
     expect(screen.getByText(/Session counts, not unique patients/)).toBeInTheDocument();
     expect(screen.getAllByTitle(/Fewer than 5/).length).toBeGreaterThan(0);
   });
 
   it("shows suggestions only after staff requests them", async () => {
-    api.staff.reports.mockResolvedValue({ types: [{ key: "demo_demographics", label: "Demographics (demo only)" }], reports: [] });
+    api.staff.reports.mockResolvedValue({ types: [{ key: "demo_demographics", label: "Demographics" }], reports: [] });
     api.staff.demoCases.mockResolvedValue([{ sessionId: 9, patientNumber: "1234567890123456", completedAt: "2026-12-08T00:00:00Z", barangay: "Valladolid", ageBand: null, gender: null, economicGroup: null, possibleConditions: ["Urinary tract infection"] }]);
-    api.staff.localSuggestions.mockResolvedValue({ suggestions: [{ label: "Urinary tract infection", evidenceCodes: ["painful_urination"] }], note: "Staff review only" });
+    api.staff.localSuggestions.mockResolvedValue({ suggestions: [{ label: "Urinary tract infection", evidenceCodes: ["painful_urination"], matchedCount: 1, symptomCount: 1, matchPercent: 25, aiPercent: 60 }], note: "Staff review only" });
     renderIn(<ReportsPage />);
     const button = await screen.findByRole("button", { name: "Generate suggestions" });
     expect(api.staff.localSuggestions).not.toHaveBeenCalled();
@@ -127,7 +127,8 @@ describe("portal", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Reference associations: Urinary tract infection/)).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: "Suggested conditions" })).toBeInTheDocument();
-    expect(await within(dialog).findByText(/Urinary tract infection \(painful_urination\)/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Urinary tract infection — 60%/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/matches 1 of 1 symptoms: painful_urination/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Unvalidated suggestions.*Not a diagnosis/)).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/\blocal\b/i);
     expect(screen.queryByRole("columnheader", { name: "Possible conditions" })).toBeNull();

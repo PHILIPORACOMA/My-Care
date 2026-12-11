@@ -103,6 +103,8 @@ export interface ReportSummary {
   fileSizeKb: number;
   generatedBy: string | null;
   generatedAt: string;
+  /** SHA-256 of the file as generated; the server re-checks it at download. Null for older files. */
+  sha256: string | null;
 }
 
 export interface ReportList {
@@ -122,7 +124,8 @@ export interface DemoCase {
 }
 
 export interface LocalConditionResult {
-  suggestions: { label: string; evidenceCodes: string[] }[];
+  /** aiPercent is Qwen's relative estimate among the listed conditions; matchPercent is a catalog symptom match. Neither is a calibrated probability. */
+  suggestions: { label: string; evidenceCodes: string[]; matchedCount: number; symptomCount: number; matchPercent: number; aiPercent: number }[];
   note: string;
 }
 
@@ -132,6 +135,11 @@ export interface GenerateReportInput {
   from: string;
   to: string;
   barangayId?: number | null;
+  /** Forensic report only. */
+  actorId?: number | null;
+  category?: AuditCategory | null;
+  targetTable?: string | null;
+  targetId?: number | null;
 }
 
 /* ----------------------------------------------------------------- console */

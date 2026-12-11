@@ -30,7 +30,7 @@ it('shows possible conditions only in the signed-in staff barangay', function ()
         ->assertOk()->json('cases');
     expect($cases)->toHaveCount(1)
         ->and($cases[0]['patientNumber'])->toBe('1234567890123456')
-        ->and($cases[0]['possibleConditions'])->toBe(['Urinary tract infection', 'Urethritis']);
+        ->and($cases[0]['possibleConditions'])->toBe(['Urinary tract infection', 'Urethritis', 'Kidney stones', 'Sexually transmitted infection']);
     $this->getJson("/api/v1/staff/demo-cases?from={$this->from}&to={$this->to}&barangayId={$this->second->id}")
         ->assertJsonCount(0, 'cases');
 });
@@ -43,10 +43,10 @@ it('does not suggest a condition from a negated symptom', function () {
 
 it('uses the expanded demo catalog only for supported positive codes', function () {
     $examples = [
-        'headache_mild_moderate' => ['Tension headache', 'Migraine'],
-        'cough_persistent' => ['Pulmonary tuberculosis'],
-        'vaginal_discharge_itching' => ['Vaginal yeast infection', 'Bacterial vaginosis'],
-        'chest_pain_unspecified' => ['Chest pain, cause unclear'],
+        'headache_mild_moderate' => ['Tension headache', 'Migraine', 'Sinusitis', 'Dehydration'],
+        'cough_persistent' => ['Pulmonary tuberculosis', 'Chronic bronchitis', 'Asthma', 'Gastroesophageal reflux', 'Postnasal drip'],
+        'vaginal_discharge_itching' => ['Vaginal yeast infection', 'Bacterial vaginosis', 'Trichomoniasis'],
+        'chest_pain_unspecified' => ['Chest pain, cause unclear', 'Muscle strain', 'Gastroesophageal reflux', 'Angina', 'Anxiety'],
     ];
     $day = DateRange::today()->subDay()->setTime(9, 0)->utc()->toIso8601String();
     foreach ($examples as $code => $expected) {
@@ -132,14 +132,16 @@ it('shows scoped and suppressed demographics on both staff dashboards', function
 it('asks only the loopback model for allowed staff suggestions', function () {
     config()->set('mycare.local_ai_model', 'local-demo-model');
     Illuminate\Support\Facades\Http::fake([
-        'http://127.0.0.1:11434/api/generate' => Illuminate\Support\Facades\Http::response(['response' => '{"labels":["Urinary tract infection"]}']),
+        'http://127.0.0.1:11434/api/generate' => Illuminate\Support\Facades\Http::response(['response' => '{"conditions":[{"label":"Urinary tract infection","likelihood":50},{"label":"Urethritis","likelihood":30},{"label":"Kidney stones","likelihood":20}]}']),
     ]);
     $this->actingAsStaff($this->subAdmin($this->first));
 
     $case = \App\Models\TriageSession::where('barangay_id', $this->first->id)->firstOrFail();
     $this->postJson("/api/v1/staff/demo-cases/{$case->id}/local-suggestions")
         ->assertOk()->assertJsonPath('suggestions.0.label', 'Urinary tract infection')
-        ->assertJsonPath('suggestions.0.evidenceCodes.0', 'painful_urination');
+        ->assertJsonPath('suggestions.0.evidenceCodes.0', 'painful_urination')
+        ->assertJsonPath('suggestions.0.matchPercent', 25)
+        ->assertJsonPath('suggestions.0.aiPercent', 50);
     Illuminate\Support\Facades\Http::assertSent(function ($request): bool {
         $prompt = $request['prompt'];
 
@@ -156,7 +158,7 @@ it('asks only the loopback model for allowed staff suggestions', function () {
 it('rejects invented labels from Qwen', function () {
     config()->set('mycare.local_ai_model', 'local-demo-model');
     Illuminate\Support\Facades\Http::fake([
-        'http://127.0.0.1:11434/api/generate' => Illuminate\Support\Facades\Http::response(['response' => '{"labels":["Invented illness"]}']),
+        'http://127.0.0.1:11434/api/generate' => Illuminate\Support\Facades\Http::response(['response' => '{"conditions":[{"label":"Invented illness","likelihood":50},{"label":"Urethritis","likelihood":30},{"label":"Kidney stones","likelihood":20}]}']),
     ]);
     $this->actingAsStaff($this->subAdmin($this->first));
     $case = \App\Models\TriageSession::where('barangay_id', $this->first->id)->firstOrFail();

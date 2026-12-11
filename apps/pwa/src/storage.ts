@@ -79,6 +79,12 @@ export interface QueuedSession {
 
 export interface Prefs {
   patientNumber?: string;
+  /** Kept on this phone only, for the patient's own referral slip; never synced. */
+  fullName?: string | null;
+  /** YYYY-MM-DD. Kept on this phone; only the age range derived from it is synced. */
+  birthDate?: string | null;
+  /** "+63 9XX XXX XXXX". Kept on this phone only; never synced. */
+  phone?: string | null;
   ageBand?: string | null;
   gender?: string | null;
   economicGroup?: string | null;

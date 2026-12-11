@@ -46,7 +46,11 @@ beforeEach(async () => {
     if (path.endsWith("/api/v1/demo/possible-illness")) {
       modelRequest = JSON.parse(String(init.body)) as Record<string, unknown>;
       if (modelUnavailable) throw new TypeError("offline");
-      return new Response(JSON.stringify({ suggestions: [{ label: "Urinary tract infection", evidenceCodes: ["painful_urination"] }] }), { status: 200 });
+      return new Response(JSON.stringify({ suggestions: [
+        { label: "Urinary tract infection", evidenceCodes: ["painful_urination"], matchedCount: 1, symptomCount: 1, matchPercent: 25, aiPercent: 60 },
+        { label: "Urethritis", evidenceCodes: ["painful_urination"], matchedCount: 1, symptomCount: 1, matchPercent: 25, aiPercent: 25 },
+        { label: "Kidney stones", evidenceCodes: ["painful_urination"], matchedCount: 1, symptomCount: 1, matchPercent: 25, aiPercent: 15 },
+      ] }), { status: 200 });
     }
     return new Response(JSON.stringify({ client_batch_uuid: "b", status: "complete", stored_session_uuids: [], duplicate: false }), { status: 200 });
   });
@@ -72,6 +76,11 @@ it("shows Qwen's constrained possible illness after the triage advice without se
 
   const section = await screen.findByRole("region", { name: "Possible condition" });
   expect(await within(section).findByText("Urinary tract infection")).toBeInTheDocument();
+  expect(within(section).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(section).getAllByRole("listitem")[0]).toHaveTextContent(/Urinary tract infection\s*60%/);
+  expect(within(section).getByText("15%")).toBeInTheDocument();
+  expect(within(section).getAllByText("AI estimate · matches 1 of 1 symptoms")).toHaveLength(3);
+  expect(within(section).getByText(/AI estimate of which condition best fits.*not a confirmed chance/)).toBeInTheDocument();
   expect(within(section).getByText(/They are not a diagnosis/)).toBeInTheDocument();
   expect(within(section).getByText(/Some labels describe a symptom or injury/)).toBeInTheDocument();
   await waitFor(() => expect(modelRequest).toBeDefined());

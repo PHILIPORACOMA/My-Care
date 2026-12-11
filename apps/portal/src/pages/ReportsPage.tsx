@@ -161,7 +161,7 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
 
   return (
     <>
-      <Card title="Possible conditions for staff review (demo only)">
+      <Card title="Possible conditions for staff review">
         <p>Unreviewed associations from public references. These are not diagnoses. Patient triage guidance does not use them.</p>
         <Async state={cases}>
         {(rows: DemoCase[]) => (
@@ -205,11 +205,14 @@ function DemoCasesPanel({ range }: { range: { from: string; to: string; barangay
             ) : (
               <ul>
                 {result.suggestions.map((item) => (
-                  <li key={item.label}>{item.label} ({item.evidenceCodes.join(", ")})</li>
+                  <li key={item.label}>
+                    <strong>{item.label} — {item.aiPercent}%</strong> AI estimate
+                    {" "}(matches {item.matchedCount} of {item.symptomCount} symptoms: {item.evidenceCodes.join(", ")})
+                  </li>
                 ))}
               </ul>
             )}
-            <p className="mc-small">Unvalidated suggestions. Staff review only. Not a diagnosis.</p>
+            <p className="mc-small">Unvalidated suggestions. Staff review only. Not a diagnosis. The percent is the AI model's relative estimate among the listed conditions, not a calibrated probability; the doctor makes the diagnosis.</p>
           </>
         )}
       </Dialog>
